@@ -141,6 +141,7 @@ def main():
     ap.add_argument("--reef_depth", type=int, default=12)
     ap.add_argument("--slo_ms", type=float, default=None, help="SLO for orion_adapt (default: 1.2 x ideal p95)")
     ap.add_argument("--env", default="", help="extra KEY=VAL,KEY=VAL for orion runs")
+    ap.add_argument("--label", default="", help="results sub-directory name (default: system name)")
     ap.add_argument("--arrival_file", default="", help="JSON list of HP inter-arrival times (s), overrides --rps")
     args = ap.parse_args()
     global ARRIVAL_FILE
@@ -154,7 +155,7 @@ def main():
         for combo in combos:
             be_key, hp_key = COMBOS[combo]
             for system in args.systems.split(","):
-                rundir = f"{base}/{system}/{combo}_r{rep}"
+                rundir = f"{base}/{args.label or system}/{combo}_r{rep}"
                 if os.path.exists(f"{rundir}/result.json"):
                     print(f"skip {rundir}")
                     continue
@@ -162,7 +163,7 @@ def main():
                     shutil.rmtree(rundir)
                 t0 = time.time()
                 budget = args.be_duration or DEFAULT_BUDGET[hp_key]
-                params = {"system": system, "combo": combo, "rep": rep, "rps": args.rps, "hp_iters": args.hp_iters}
+                params = {"label": args.label or system, "system": system, "combo": combo, "rep": rep, "rps": args.rps, "hp_iters": args.hp_iters}
                 pset = "ncu" if system == "orion" else ("lite" if system in ("orion_lite", "orion_adapt") else args.profile_set)
                 hp = client_cfg(hp_key, pset, args.hp_iters, args.rps)
                 be = client_cfg(be_key, pset, 1_000_000, args.rps)
@@ -215,7 +216,8 @@ def main():
 ARRIVAL_FILE = ""
 DEFAULT_BUDGET = {"rnet_inf": 160_000, "mnet_inf": 100_000}
 # SLO for the adaptive controller (ms), from the ideal p95 on the RTX 4070 (see docs/03).
-SLO_DEFAULT = {"rnet_inf": 6.0, "mnet_inf": 6.0}
+# SLO on the HP *service time* p95 (scheduler-side, ms): ~1.25x the ideal p95 on the RTX 4070
+SLO_DEFAULT = {"rnet_inf": 4.6, "mnet_inf": 3.2}
 
 if __name__ == "__main__":
     main()

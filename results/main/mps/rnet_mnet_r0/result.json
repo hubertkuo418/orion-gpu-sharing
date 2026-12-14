@@ -1,0 +1,20 @@
+{
+ "be": {
+  "throughput": 10.932398787830929
+ },
+ "hp": {
+  "p50_latency": 13.45062255859375,
+  "p95_latency": 30.575203895568848,
+  "p99_latency": 39.96390581130982,
+  "throughput": 41.16377889660209
+ },
+ "params": {
+  "label": "mps",
+  "system": "mps",
+  "combo": "rnet_mnet",
+  "rep": 0,
+  "rps": 40,
+  "hp_iters": 1000
+ },
+ "wall_s": 30.0
+}

@@ -1,0 +1,20 @@
+{
+ "be": {
+  "throughput": 10.553979218070538
+ },
+ "hp": {
+  "p50_latency": 6.915688514709473,
+  "p95_latency": 13.196527957916254,
+  "p99_latency": 17.991197109222412,
+  "throughput": 41.13555854255556
+ },
+ "params": {
+  "label": "streams",
+  "system": "streams",
+  "combo": "mnet_rnet",
+  "rep": 1,
+  "rps": 40,
+  "hp_iters": 1000
+ },
+ "wall_s": 26.7
+}

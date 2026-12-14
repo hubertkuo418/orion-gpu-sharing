@@ -1,0 +1,44 @@
+[2026-12-14 21:17:45.860 Server 24043] Startup
+[2026-12-14 21:17:45.860 Server 24043] Connecting to control daemon on socket: /home/hubert/orion/results/main/mps/rnet_mnet_r2/mps_pipe/control
+[2026-12-14 21:17:45.860 Server 24043] Initializing server process
+[2026-12-14 21:17:45.904 Server 24043] Creating server context on device 0 (NVIDIA GeForce RTX 4070)
+[2026-12-14 21:17:45.930 Server 24043] Created anonymous shared memory region mps.shm.1000.24043
+[2026-12-14 21:17:45.930 Server 24043] CUDA MPS Server for Linux/Unix. Binary version: 13020
+[2026-12-14 21:17:45.930 Server 24043] Display Driver version: 595
+[2026-12-14 21:17:45.930 Server 24043] Active Threads Percentage set to 100.0
+[2026-12-14 21:17:45.930 Server 24043] Server Priority set to 0
+[2026-12-14 21:17:45.930 Server 24043] Static Partitioning mode disabled
+[2026-12-14 21:17:45.930 Server 24043] Server has started
+[2026-12-14 21:17:45.930 Server 24043] Received new client request from PID 24010
+[2026-12-14 21:17:45.930 Server 24043] Priority level of client {24010} is: 0 (NORMAL)
+[2026-12-14 21:17:45.930 Server 24043] Client {PID: 24010, Context ID: 0} connected
+[2026-12-14 21:17:45.930 Server 24043] Creating worker thread for client {PID: 24010, Context ID: 0}
+[2026-12-14 21:17:45.931 Server 24043] Received new client request from PID 24009
+[2026-12-14 21:17:45.931 Server 24043] Priority level of client {24009} is: 0 (NORMAL)
+[2026-12-14 21:17:45.931 Server 24043] Client {PID: 24009, Context ID: 0} connected
+[2026-12-14 21:17:45.931 Server 24043] Creating worker thread for client {PID: 24009, Context ID: 0}
+[2026-12-14 21:17:45.966 Server 24043] Received new client request from PID 24010
+[2026-12-14 21:17:45.966 Server 24043] Priority level of client {24010} is: 0 (NORMAL)
+[2026-12-14 21:17:45.966 Server 24043] Client {PID: 24010, Context ID: 1} connected
+[2026-12-14 21:17:45.966 Server 24043] Creating worker thread for client {PID: 24010, Context ID: 1}
+[2026-12-14 21:17:45.966 Server 24043] Device NVIDIA GeForce RTX 4070 (uuid GPU-b36dd15a-985a-0c3b-956c-8bad89f97a8e) is associated
+[2026-12-14 21:17:45.966 Server 24043] Status of client {PID: 24010, Context ID: 1} is ACTIVE
+[2026-12-14 21:17:45.967 Client 24010] Static partitioning mode disabled
+[2026-12-14 21:17:45.982 Server 24043] Received new client request from PID 24009
+[2026-12-14 21:17:45.982 Server 24043] Priority level of client {24009} is: 0 (NORMAL)
+[2026-12-14 21:17:45.982 Server 24043] Client {PID: 24009, Context ID: 1} connected
+[2026-12-14 21:17:45.982 Server 24043] Creating worker thread for client {PID: 24009, Context ID: 1}
+[2026-12-14 21:17:45.982 Server 24043] Device NVIDIA GeForce RTX 4070 (uuid GPU-b36dd15a-985a-0c3b-956c-8bad89f97a8e) is associated
+[2026-12-14 21:17:45.982 Server 24043] Status of client {PID: 24009, Context ID: 1} is ACTIVE
+[2026-12-14 21:17:45.983 Client 24009] Static partitioning mode disabled
+[2026-12-14 21:18:11.726 Server 24043] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 24010, Context ID: 1} exit
+[2026-12-14 21:18:11.726 Server 24043] Client {PID: 24010, Context ID: 1} exiting. Number of active client contexts is 1.
+[2026-12-14 21:18:11.755 Server 24043] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 24010, Context ID: 0} exit
+[2026-12-14 21:18:11.755 Server 24043] Client process 24010 disconnected
+[2026-12-14 21:18:11.811 Server 24043] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 24009, Context ID: 1} exit
+[2026-12-14 21:18:11.811 Server 24043] Client {PID: 24009, Context ID: 1} exiting. Number of active client contexts is 0.
+[2026-12-14 21:18:11.842 Server 24043] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 24009, Context ID: 0} exit
+[2026-12-14 21:18:11.842 Server 24043] Client process 24009 disconnected
+[2026-12-14 21:18:11.886 Server 24043] Server has been notified to shutdown
+[2026-12-14 21:18:11.886 Server 24043] Waiting for current clients to finish
+[2026-12-14 21:18:11.886 Server 24043] Exiting

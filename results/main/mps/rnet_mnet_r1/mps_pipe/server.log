@@ -1,0 +1,44 @@
+[2026-12-14 21:04:53.403 Server 23025] Startup
+[2026-12-14 21:04:53.403 Server 23025] Connecting to control daemon on socket: /home/hubert/orion/results/main/mps/rnet_mnet_r1/mps_pipe/control
+[2026-12-14 21:04:53.403 Server 23025] Initializing server process
+[2026-12-14 21:04:53.448 Server 23025] Creating server context on device 0 (NVIDIA GeForce RTX 4070)
+[2026-12-14 21:04:53.480 Server 23025] Created anonymous shared memory region mps.shm.1000.23025
+[2026-12-14 21:04:53.480 Server 23025] CUDA MPS Server for Linux/Unix. Binary version: 13020
+[2026-12-14 21:04:53.480 Server 23025] Display Driver version: 595
+[2026-12-14 21:04:53.480 Server 23025] Active Threads Percentage set to 100.0
+[2026-12-14 21:04:53.480 Server 23025] Server Priority set to 0
+[2026-12-14 21:04:53.480 Server 23025] Static Partitioning mode disabled
+[2026-12-14 21:04:53.480 Server 23025] Server has started
+[2026-12-14 21:04:53.480 Server 23025] Received new client request from PID 22992
+[2026-12-14 21:04:53.480 Server 23025] Priority level of client {22992} is: 0 (NORMAL)
+[2026-12-14 21:04:53.480 Server 23025] Client {PID: 22992, Context ID: 0} connected
+[2026-12-14 21:04:53.480 Server 23025] Creating worker thread for client {PID: 22992, Context ID: 0}
+[2026-12-14 21:04:53.480 Server 23025] Received new client request from PID 22991
+[2026-12-14 21:04:53.480 Server 23025] Priority level of client {22991} is: 0 (NORMAL)
+[2026-12-14 21:04:53.480 Server 23025] Client {PID: 22991, Context ID: 0} connected
+[2026-12-14 21:04:53.480 Server 23025] Creating worker thread for client {PID: 22991, Context ID: 0}
+[2026-12-14 21:04:53.509 Server 23025] Received new client request from PID 22992
+[2026-12-14 21:04:53.509 Server 23025] Priority level of client {22992} is: 0 (NORMAL)
+[2026-12-14 21:04:53.509 Server 23025] Client {PID: 22992, Context ID: 1} connected
+[2026-12-14 21:04:53.509 Server 23025] Creating worker thread for client {PID: 22992, Context ID: 1}
+[2026-12-14 21:04:53.509 Server 23025] Device NVIDIA GeForce RTX 4070 (uuid GPU-b36dd15a-985a-0c3b-956c-8bad89f97a8e) is associated
+[2026-12-14 21:04:53.509 Server 23025] Status of client {PID: 22992, Context ID: 1} is ACTIVE
+[2026-12-14 21:04:53.510 Client 22992] Static partitioning mode disabled
+[2026-12-14 21:04:53.515 Server 23025] Received new client request from PID 22991
+[2026-12-14 21:04:53.515 Server 23025] Priority level of client {22991} is: 0 (NORMAL)
+[2026-12-14 21:04:53.515 Server 23025] Client {PID: 22991, Context ID: 1} connected
+[2026-12-14 21:04:53.515 Server 23025] Creating worker thread for client {PID: 22991, Context ID: 1}
+[2026-12-14 21:04:53.515 Server 23025] Device NVIDIA GeForce RTX 4070 (uuid GPU-b36dd15a-985a-0c3b-956c-8bad89f97a8e) is associated
+[2026-12-14 21:04:53.515 Server 23025] Status of client {PID: 22991, Context ID: 1} is ACTIVE
+[2026-12-14 21:04:53.516 Client 22991] Static partitioning mode disabled
+[2026-12-14 21:05:19.285 Server 23025] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 22991, Context ID: 1} exit
+[2026-12-14 21:05:19.285 Server 23025] Client {PID: 22991, Context ID: 1} exiting. Number of active client contexts is 1.
+[2026-12-14 21:05:19.293 Server 23025] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 22992, Context ID: 1} exit
+[2026-12-14 21:05:19.293 Server 23025] Client {PID: 22992, Context ID: 1} exiting. Number of active client contexts is 0.
+[2026-12-14 21:05:19.318 Server 23025] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 22991, Context ID: 0} exit
+[2026-12-14 21:05:19.318 Server 23025] Client process 22991 disconnected
+[2026-12-14 21:05:19.322 Server 23025] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 22992, Context ID: 0} exit
+[2026-12-14 21:05:19.322 Server 23025] Client process 22992 disconnected
+[2026-12-14 21:05:19.403 Server 23025] Server has been notified to shutdown
+[2026-12-14 21:05:19.403 Server 23025] Waiting for current clients to finish
+[2026-12-14 21:05:19.403 Server 23025] Exiting

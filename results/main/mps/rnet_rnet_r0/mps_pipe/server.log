@@ -1,0 +1,44 @@
+[2026-12-14 20:48:37.039 Server 21570] Startup
+[2026-12-14 20:48:37.039 Server 21570] Connecting to control daemon on socket: /home/hubert/orion/results/main/mps/rnet_rnet_r0/mps_pipe/control
+[2026-12-14 20:48:37.039 Server 21570] Initializing server process
+[2026-12-14 20:48:37.083 Server 21570] Creating server context on device 0 (NVIDIA GeForce RTX 4070)
+[2026-12-14 20:48:37.113 Server 21570] Created anonymous shared memory region mps.shm.1000.21570
+[2026-12-14 20:48:37.113 Server 21570] CUDA MPS Server for Linux/Unix. Binary version: 13020
+[2026-12-14 20:48:37.113 Server 21570] Display Driver version: 595
+[2026-12-14 20:48:37.113 Server 21570] Active Threads Percentage set to 100.0
+[2026-12-14 20:48:37.113 Server 21570] Server Priority set to 0
+[2026-12-14 20:48:37.113 Server 21570] Static Partitioning mode disabled
+[2026-12-14 20:48:37.113 Server 21570] Server has started
+[2026-12-14 20:48:37.113 Server 21570] Received new client request from PID 21536
+[2026-12-14 20:48:37.113 Server 21570] Priority level of client {21536} is: 0 (NORMAL)
+[2026-12-14 20:48:37.113 Server 21570] Client {PID: 21536, Context ID: 0} connected
+[2026-12-14 20:48:37.113 Server 21570] Creating worker thread for client {PID: 21536, Context ID: 0}
+[2026-12-14 20:48:37.114 Server 21570] Received new client request from PID 21537
+[2026-12-14 20:48:37.114 Server 21570] Priority level of client {21537} is: 0 (NORMAL)
+[2026-12-14 20:48:37.114 Server 21570] Client {PID: 21537, Context ID: 0} connected
+[2026-12-14 20:48:37.114 Server 21570] Creating worker thread for client {PID: 21537, Context ID: 0}
+[2026-12-14 20:48:37.175 Server 21570] Received new client request from PID 21537
+[2026-12-14 20:48:37.175 Server 21570] Priority level of client {21537} is: 0 (NORMAL)
+[2026-12-14 20:48:37.175 Server 21570] Client {PID: 21537, Context ID: 1} connected
+[2026-12-14 20:48:37.175 Server 21570] Creating worker thread for client {PID: 21537, Context ID: 1}
+[2026-12-14 20:48:37.175 Server 21570] Device NVIDIA GeForce RTX 4070 (uuid GPU-b36dd15a-985a-0c3b-956c-8bad89f97a8e) is associated
+[2026-12-14 20:48:37.176 Server 21570] Status of client {PID: 21537, Context ID: 1} is ACTIVE
+[2026-12-14 20:48:37.176 Client 21537] Static partitioning mode disabled
+[2026-12-14 20:48:37.193 Server 21570] Received new client request from PID 21536
+[2026-12-14 20:48:37.193 Server 21570] Priority level of client {21536} is: 0 (NORMAL)
+[2026-12-14 20:48:37.193 Server 21570] Client {PID: 21536, Context ID: 1} connected
+[2026-12-14 20:48:37.193 Server 21570] Creating worker thread for client {PID: 21536, Context ID: 1}
+[2026-12-14 20:48:37.193 Server 21570] Device NVIDIA GeForce RTX 4070 (uuid GPU-b36dd15a-985a-0c3b-956c-8bad89f97a8e) is associated
+[2026-12-14 20:48:37.193 Server 21570] Status of client {PID: 21536, Context ID: 1} is ACTIVE
+[2026-12-14 20:48:37.194 Client 21536] Static partitioning mode disabled
+[2026-12-14 20:49:02.962 Server 21570] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 21537, Context ID: 1} exit
+[2026-12-14 20:49:02.962 Server 21570] Client {PID: 21537, Context ID: 1} exiting. Number of active client contexts is 1.
+[2026-12-14 20:49:02.976 Server 21570] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 21536, Context ID: 1} exit
+[2026-12-14 20:49:02.976 Server 21570] Client {PID: 21536, Context ID: 1} exiting. Number of active client contexts is 0.
+[2026-12-14 20:49:02.990 Server 21570] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 21537, Context ID: 0} exit
+[2026-12-14 20:49:02.990 Server 21570] Client process 21537 disconnected
+[2026-12-14 20:49:03.007 Server 21570] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 21536, Context ID: 0} exit
+[2026-12-14 20:49:03.007 Server 21570] Client process 21536 disconnected
+[2026-12-14 20:49:03.052 Server 21570] Server has been notified to shutdown
+[2026-12-14 20:49:03.052 Server 21570] Waiting for current clients to finish
+[2026-12-14 20:49:03.052 Server 21570] Exiting

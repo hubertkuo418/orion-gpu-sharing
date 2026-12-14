@@ -1,0 +1,17 @@
+{
+ "hp": {
+  "p50_latency": 4.364728927612305,
+  "p95_latency": 7.105028629302978,
+  "p99_latency": 8.646500110626226,
+  "throughput": 41.153786448076595
+ },
+ "params": {
+  "label": "ideal",
+  "system": "ideal",
+  "combo": "rnet_rnet",
+  "rep": 2,
+  "rps": 40,
+  "hp_iters": 1000
+ },
+ "wall_s": 25.7
+}

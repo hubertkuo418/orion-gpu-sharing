@@ -1,0 +1,44 @@
+[2026-12-14 20:55:09.627 Server 22074] Startup
+[2026-12-14 20:55:09.627 Server 22074] Connecting to control daemon on socket: /home/hubert/orion/results/main/mps/mnet_rnet_r0/mps_pipe/control
+[2026-12-14 20:55:09.627 Server 22074] Initializing server process
+[2026-12-14 20:55:09.672 Server 22074] Creating server context on device 0 (NVIDIA GeForce RTX 4070)
+[2026-12-14 20:55:09.701 Server 22074] Created anonymous shared memory region mps.shm.1000.22074
+[2026-12-14 20:55:09.701 Server 22074] CUDA MPS Server for Linux/Unix. Binary version: 13020
+[2026-12-14 20:55:09.701 Server 22074] Display Driver version: 595
+[2026-12-14 20:55:09.701 Server 22074] Active Threads Percentage set to 100.0
+[2026-12-14 20:55:09.701 Server 22074] Server Priority set to 0
+[2026-12-14 20:55:09.701 Server 22074] Static Partitioning mode disabled
+[2026-12-14 20:55:09.701 Server 22074] Server has started
+[2026-12-14 20:55:09.701 Server 22074] Received new client request from PID 22040
+[2026-12-14 20:55:09.701 Server 22074] Priority level of client {22040} is: 0 (NORMAL)
+[2026-12-14 20:55:09.701 Server 22074] Client {PID: 22040, Context ID: 0} connected
+[2026-12-14 20:55:09.701 Server 22074] Creating worker thread for client {PID: 22040, Context ID: 0}
+[2026-12-14 20:55:09.701 Server 22074] Received new client request from PID 22041
+[2026-12-14 20:55:09.701 Server 22074] Priority level of client {22041} is: 0 (NORMAL)
+[2026-12-14 20:55:09.701 Server 22074] Client {PID: 22041, Context ID: 0} connected
+[2026-12-14 20:55:09.701 Server 22074] Creating worker thread for client {PID: 22041, Context ID: 0}
+[2026-12-14 20:55:09.738 Server 22074] Received new client request from PID 22040
+[2026-12-14 20:55:09.738 Server 22074] Priority level of client {22040} is: 0 (NORMAL)
+[2026-12-14 20:55:09.738 Server 22074] Client {PID: 22040, Context ID: 1} connected
+[2026-12-14 20:55:09.738 Server 22074] Creating worker thread for client {PID: 22040, Context ID: 1}
+[2026-12-14 20:55:09.738 Server 22074] Device NVIDIA GeForce RTX 4070 (uuid GPU-b36dd15a-985a-0c3b-956c-8bad89f97a8e) is associated
+[2026-12-14 20:55:09.738 Server 22074] Status of client {PID: 22040, Context ID: 1} is ACTIVE
+[2026-12-14 20:55:09.738 Client 22040] Static partitioning mode disabled
+[2026-12-14 20:55:09.750 Server 22074] Received new client request from PID 22041
+[2026-12-14 20:55:09.750 Server 22074] Priority level of client {22041} is: 0 (NORMAL)
+[2026-12-14 20:55:09.750 Server 22074] Client {PID: 22041, Context ID: 1} connected
+[2026-12-14 20:55:09.750 Server 22074] Creating worker thread for client {PID: 22041, Context ID: 1}
+[2026-12-14 20:55:09.750 Server 22074] Device NVIDIA GeForce RTX 4070 (uuid GPU-b36dd15a-985a-0c3b-956c-8bad89f97a8e) is associated
+[2026-12-14 20:55:09.750 Server 22074] Status of client {PID: 22041, Context ID: 1} is ACTIVE
+[2026-12-14 20:55:09.751 Client 22041] Static partitioning mode disabled
+[2026-12-14 20:55:35.413 Server 22074] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 22041, Context ID: 1} exit
+[2026-12-14 20:55:35.413 Server 22074] Client {PID: 22041, Context ID: 1} exiting. Number of active client contexts is 1.
+[2026-12-14 20:55:35.421 Server 22074] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 22040, Context ID: 1} exit
+[2026-12-14 20:55:35.421 Server 22074] Client {PID: 22040, Context ID: 1} exiting. Number of active client contexts is 0.
+[2026-12-14 20:55:35.442 Server 22074] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 22041, Context ID: 0} exit
+[2026-12-14 20:55:35.442 Server 22074] Client process 22041 disconnected
+[2026-12-14 20:55:35.451 Server 22074] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 22040, Context ID: 0} exit
+[2026-12-14 20:55:35.451 Server 22074] Client process 22040 disconnected
+[2026-12-14 20:55:35.492 Server 22074] Server has been notified to shutdown
+[2026-12-14 20:55:35.492 Server 22074] Waiting for current clients to finish
+[2026-12-14 20:55:35.492 Server 22074] Exiting

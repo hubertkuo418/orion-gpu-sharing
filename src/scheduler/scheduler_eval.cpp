@@ -62,18 +62,27 @@ struct AdaptiveBudget {
 	long max_b = 10000000;    // ns
 	int window = 20;
 	long budget = 0;
+	bool ctrl_sm = false;     // also adapt the SM cap for BE ops admitted while HP runs
+	int sm_thr = 0, sm_max = 0, sm_step = 4;
 	vector<float> lat;
 	FILE* log = NULL;
 	std::chrono::time_point<std::chrono::high_resolution_clock> t0;
 
 	FILE* hp_log = NULL;
 
+	void init_sm(int initial_sm, int max_sm) {
+		sm_thr = initial_sm; sm_max = max_sm;
+		ctrl_sm = enabled && env_long("ORION_ADAPT_SM", 0) != 0;
+		sm_step = (int)env_long("ORION_ADAPT_SM_STEP", 4);
+		if (ctrl_sm) printf("[orion-adaptive] also controlling sm_threshold (init %d, step %d)\n", sm_thr, sm_step);
+	}
+
 	void init(long initial) {
 		enabled = env_long("ORION_ADAPTIVE", 0) != 0;
 		budget = initial;
 		t0 = std::chrono::high_resolution_clock::now();
 		const char* hl = getenv("ORION_HP_LOG");
-		if (hl) { hp_log = fopen(hl, "w"); if (hp_log) fprintf(hp_log, "time_s,service_ms,budget_ns\n"); }
+		if (hl) { hp_log = fopen(hl, "w"); if (hp_log) fprintf(hp_log, "time_s,service_ms,budget_ns,sm_threshold\n"); }
 		if (!enabled) return;
 		slo_ms = env_double("ORION_SLO_MS", 20.0);
 		margin = env_double("ORION_ADAPT_MARGIN", 0.8);
@@ -83,7 +92,7 @@ struct AdaptiveBudget {
 		max_b = env_long("ORION_ADAPT_MAX", 10000000);
 		window = (int)env_long("ORION_ADAPT_WINDOW", 20);
 		const char* lp = getenv("ORION_ADAPT_LOG");
-		if (lp) { log = fopen(lp, "w"); if (log) fprintf(log, "time_s,window_p95_ms,budget_ns\n"); }
+		if (lp) { log = fopen(lp, "w"); if (log) fprintf(log, "time_s,window_p95_ms,budget_ns,sm_threshold\n"); }
 		printf("[orion-adaptive] SLO=%.2f ms, init budget=%ld ns, window=%d, AI=%ld ns, MD=%.2f, range=[%ld,%ld]\n",
 			slo_ms, budget, window, ai, md, min_b, max_b);
 	}
@@ -91,7 +100,7 @@ struct AdaptiveBudget {
 	void on_hp_request(float ms) {
 		if (hp_log) {
 			double t = std::chrono::duration<double>(std::chrono::high_resolution_clock::now() - t0).count();
-			fprintf(hp_log, "%.4f,%.4f,%ld\n", t, ms, budget);
+			fprintf(hp_log, "%.4f,%.4f,%ld,%d\n", t, ms, budget, sm_thr);
 		}
 		if (!enabled) return;
 		lat.push_back(ms);
@@ -99,12 +108,18 @@ struct AdaptiveBudget {
 		vector<float> v = lat;
 		sort(v.begin(), v.end());
 		float p95 = v[(v.size()*95)/100 < v.size() ? (v.size()*95)/100 : v.size()-1];
-		if (p95 > slo_ms) budget = max(min_b, (long)(budget * md));
-		else if (p95 < slo_ms * margin) budget = min(max_b, budget + ai);
+		if (p95 > slo_ms) {
+			budget = max(min_b, (long)(budget * md));
+			if (ctrl_sm) sm_thr = (int)(sm_thr * md);
+		}
+		else if (p95 < slo_ms * margin) {
+			budget = min(max_b, budget + ai);
+			if (ctrl_sm) sm_thr = min(sm_max, sm_thr + sm_step);
+		}
 		lat.clear();
 		if (log) {
 			double t = std::chrono::duration<double>(std::chrono::high_resolution_clock::now() - t0).count();
-			fprintf(log, "%.4f,%.4f,%ld\n", t, p95, budget);
+			fprintf(log, "%.4f,%.4f,%ld,%d\n", t, p95, budget, sm_thr);
 			fflush(log);
 		}
 	}
@@ -480,7 +495,10 @@ void* Scheduler::busy_wait_profile(int num_clients, int iter, bool warmup, int w
 	if (!is_train[hp_client]) {
 		sm_threshold = max_sms;
 		update_start = INT_MAX;
+		long o = env_long("ORION_SM_THRESHOLD", -1); // static override (inference HP)
+		if (o >= 0) sm_threshold = (int)o;
 	}
+	if (!warmup && !reef && !seq) adaptive.init_sm(sm_threshold, max_sms);
 
 	while(1) {
 		vector<func_record*> frecords(num_clients, NULL);
@@ -537,6 +555,7 @@ void* Scheduler::busy_wait_profile(int num_clients, int iter, bool warmup, int w
 				int j = t % (num_clients-1);
 				if (frecords[j] != NULL) { // low priority
 					op_info op_info_0 = op_info_vector[j][seen[j]];
+					if (adaptive.ctrl_sm && !warmup && !is_train[hp_client]) sm_threshold = adaptive.sm_thr;
 					bool schedule = false;
 
 					//printf("%d, %d, %d\n", low_sms, high_sms, sm_threshold);

@@ -1,0 +1,18 @@
+[
+ {
+  "arch": "mobilenet_v2",
+  "kernel_file": "/home/hubert/orion/benchmarking/model_kernels/rtx4070_lite/mobilenet_v2_4_fwd_0",
+  "num_kernels": 151,
+  "num_iters": 1000,
+  "args": {
+   "model_name": "mobilenet_v2",
+   "batchsize": 4,
+   "rps": 100.0,
+   "uniform": false,
+   "dummy_data": true,
+   "train": false
+  },
+  "additional_kernel_file": "/home/hubert/orion/benchmarking/model_kernels/rtx4070_lite/mobilenet_v2_4_fwd_1",
+  "additional_num_kernels": 151
+ }
+]

@@ -1,0 +1,14 @@
+{
+ "be": {
+  "throughput": 11.88360186103339
+ },
+ "params": {
+  "label": "be_alone",
+  "system": "be_alone",
+  "combo": "mnet_rnet",
+  "rep": 2,
+  "rps": 40,
+  "hp_iters": 1000
+ },
+ "wall_s": 26.9
+}

@@ -176,35 +176,37 @@ def adapt_fig(tag="adapt"):
         print("no adaptive runs")
         return
     combos = sorted({k.split("/")[1].rsplit("_r", 1)[0] for k in runs})
+    LBL = {"static_default": "static default (budget 160/100 µs, SM 46)",
+           "static_aggressive": "static aggressive (3 ms, SM 46)",
+           "static_conservative": "static conservative (25 µs, SM 0)",
+           "orion_adapt": "adaptive (A)"}
+    COL = {"static_default": "#8a8a8a", "static_aggressive": ORANGE, "static_conservative": "#c8c8c8", "orion_adapt": BLUE}
     for combo in combos:
-        keys = sorted(k for k in runs if f"/{combo}_r0" in k)
-        fig, (a1, a2) = plt.subplots(2, 1, figsize=(10, 5.6), sharex=True, gridspec_kw={"height_ratios": [3, 2]})
-        colors = {}
-        static_keys = [k for k in keys if not k.startswith("orion_adapt")]
-        for i, k in enumerate(static_keys):
-            colors[k] = [GRAY, "#7a7a7a", "#4d4d4d"][i % 3]
+        keys = [f"{n}/{combo}_r0" for n in LBL if f"{n}/{combo}_r0" in runs]
+        fig, (a1, a2, a3) = plt.subplots(3, 1, figsize=(10, 7), sharex=True, gridspec_kw={"height_ratios": [3, 1.6, 1.6]})
         for k in keys:
-            if k.startswith("orion_adapt"):
-                colors[k] = BLUE
-        for k in keys:
+            n = k.split("/")[0]
             d = runs[k]
             roll = d.service_ms.rolling(25, min_periods=5).quantile(0.95)
-            lbl = "adaptive (A)" if k.startswith("orion_adapt") else k.split("/")[0].replace("orion_lite_", "static ").replace("us", " µs")
-            a1.plot(d.time_s, roll, color=colors[k], lw=2 if k.startswith("orion_adapt") else 1.5, label=lbl)
-            a2.plot(d.time_s, d.budget_ns / 1000, color=colors[k], lw=2 if k.startswith("orion_adapt") else 1.5)
+            lw = 2.2 if n == "orion_adapt" else 1.4
+            a1.plot(d.time_s, roll, color=COL[n], lw=lw, label=LBL[n])
+            a2.plot(d.time_s, d.budget_ns / 1000, color=COL[n], lw=lw)
+            if "sm_threshold" in d:
+                a3.plot(d.time_s, d.sm_threshold, color=COL[n], lw=lw)
         res = json.load(open(glob.glob(f"{RES}/{tag}/orion_adapt/{combo}_r0/result.json")[0]))
         slo = res["params"]["slo_ms"]
         a1.axhline(slo, color="#ec4647", lw=1.2, ls="--")
-        a1.text(a1.get_xlim()[0], slo, f" SLO {slo:g} ms", color=TEXT, va="bottom", fontsize=8)
-        for ax in (a1, a2):
+        a1.text(0, slo, f" SLO {slo:g} ms", color=TEXT, va="bottom", fontsize=8)
+        for ax in (a1, a2, a3):
             for t0, t1 in HIGH_PHASES:
                 ax.axvspan(t0, t1, color="#f2f2f2", zorder=0)
         a1.set_ylabel("HP service time\nrolling p95 (ms)")
-        a1.legend(loc="upper right", fontsize=8, ncol=2)
-        a1.set_title(f"{COMBO_LABEL[combo].replace(chr(10), ' / ')} — shaded = high-load phase (100 rps)")
+        a1.legend(loc="upper left", fontsize=8)
+        a1.set_title(f"{COMBO_LABEL[combo].replace(chr(10), ' / ')} — 20 → 100 → 20 rps (shaded = 100 rps)")
         a2.set_yscale("log")
-        a2.set_ylabel("BE budget (µs, log)")
-        a2.set_xlabel("time (s)")
+        a2.set_ylabel("BE budget\n(µs, log)")
+        a3.set_ylabel("BE SM cap\nwhile HP runs")
+        a3.set_xlabel("time since HP start (s)")
         fig.tight_layout()
         fig.savefig(f"{FIG}/{tag}_{combo}_timeline.png", dpi=160)
         plt.close(fig)

@@ -1,0 +1,44 @@
+[2026-12-14 20:57:55.523 Server 22301] Startup
+[2026-12-14 20:57:55.523 Server 22301] Connecting to control daemon on socket: /home/hubert/orion/results/main/mps/mnet_mnet_r0/mps_pipe/control
+[2026-12-14 20:57:55.523 Server 22301] Initializing server process
+[2026-12-14 20:57:55.566 Server 22301] Creating server context on device 0 (NVIDIA GeForce RTX 4070)
+[2026-12-14 20:57:55.592 Server 22301] Created anonymous shared memory region mps.shm.1000.22301
+[2026-12-14 20:57:55.592 Server 22301] CUDA MPS Server for Linux/Unix. Binary version: 13020
+[2026-12-14 20:57:55.592 Server 22301] Display Driver version: 595
+[2026-12-14 20:57:55.592 Server 22301] Active Threads Percentage set to 100.0
+[2026-12-14 20:57:55.592 Server 22301] Server Priority set to 0
+[2026-12-14 20:57:55.592 Server 22301] Static Partitioning mode disabled
+[2026-12-14 20:57:55.592 Server 22301] Server has started
+[2026-12-14 20:57:55.592 Server 22301] Received new client request from PID 22266
+[2026-12-14 20:57:55.592 Server 22301] Priority level of client {22266} is: 0 (NORMAL)
+[2026-12-14 20:57:55.592 Server 22301] Client {PID: 22266, Context ID: 0} connected
+[2026-12-14 20:57:55.592 Server 22301] Creating worker thread for client {PID: 22266, Context ID: 0}
+[2026-12-14 20:57:55.593 Server 22301] Received new client request from PID 22267
+[2026-12-14 20:57:55.593 Server 22301] Priority level of client {22267} is: 0 (NORMAL)
+[2026-12-14 20:57:55.593 Server 22301] Client {PID: 22267, Context ID: 0} connected
+[2026-12-14 20:57:55.593 Server 22301] Creating worker thread for client {PID: 22267, Context ID: 0}
+[2026-12-14 20:57:55.627 Server 22301] Received new client request from PID 22267
+[2026-12-14 20:57:55.627 Server 22301] Priority level of client {22267} is: 0 (NORMAL)
+[2026-12-14 20:57:55.627 Server 22301] Client {PID: 22267, Context ID: 1} connected
+[2026-12-14 20:57:55.627 Server 22301] Creating worker thread for client {PID: 22267, Context ID: 1}
+[2026-12-14 20:57:55.627 Server 22301] Device NVIDIA GeForce RTX 4070 (uuid GPU-b36dd15a-985a-0c3b-956c-8bad89f97a8e) is associated
+[2026-12-14 20:57:55.627 Server 22301] Status of client {PID: 22267, Context ID: 1} is ACTIVE
+[2026-12-14 20:57:55.628 Client 22267] Static partitioning mode disabled
+[2026-12-14 20:57:55.636 Server 22301] Received new client request from PID 22266
+[2026-12-14 20:57:55.636 Server 22301] Priority level of client {22266} is: 0 (NORMAL)
+[2026-12-14 20:57:55.636 Server 22301] Client {PID: 22266, Context ID: 1} connected
+[2026-12-14 20:57:55.636 Server 22301] Creating worker thread for client {PID: 22266, Context ID: 1}
+[2026-12-14 20:57:55.636 Server 22301] Device NVIDIA GeForce RTX 4070 (uuid GPU-b36dd15a-985a-0c3b-956c-8bad89f97a8e) is associated
+[2026-12-14 20:57:55.636 Server 22301] Status of client {PID: 22266, Context ID: 1} is ACTIVE
+[2026-12-14 20:57:55.637 Client 22266] Static partitioning mode disabled
+[2026-12-14 20:58:21.210 Server 22301] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 22267, Context ID: 1} exit
+[2026-12-14 20:58:21.210 Server 22301] Client {PID: 22267, Context ID: 1} exiting. Number of active client contexts is 1.
+[2026-12-14 20:58:21.239 Server 22301] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 22267, Context ID: 0} exit
+[2026-12-14 20:58:21.239 Server 22301] Client process 22267 disconnected
+[2026-12-14 20:58:21.271 Server 22301] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 22266, Context ID: 1} exit
+[2026-12-14 20:58:21.271 Server 22301] Client {PID: 22266, Context ID: 1} exiting. Number of active client contexts is 0.
+[2026-12-14 20:58:21.301 Server 22301] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 22266, Context ID: 0} exit
+[2026-12-14 20:58:21.301 Server 22301] Client process 22266 disconnected
+[2026-12-14 20:58:21.347 Server 22301] Server has been notified to shutdown
+[2026-12-14 20:58:21.347 Server 22301] Waiting for current clients to finish
+[2026-12-14 20:58:21.347 Server 22301] Exiting

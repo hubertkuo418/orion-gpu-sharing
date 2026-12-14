@@ -1,0 +1,44 @@
+[2026-12-14 21:10:49.571 Server 23504] Startup
+[2026-12-14 21:10:49.571 Server 23504] Connecting to control daemon on socket: /home/hubert/orion/results/main/mps/mnet_mnet_r1/mps_pipe/control
+[2026-12-14 21:10:49.571 Server 23504] Initializing server process
+[2026-12-14 21:10:49.621 Server 23504] Creating server context on device 0 (NVIDIA GeForce RTX 4070)
+[2026-12-14 21:10:49.650 Server 23504] Created anonymous shared memory region mps.shm.1000.23504
+[2026-12-14 21:10:49.650 Server 23504] CUDA MPS Server for Linux/Unix. Binary version: 13020
+[2026-12-14 21:10:49.650 Server 23504] Display Driver version: 595
+[2026-12-14 21:10:49.650 Server 23504] Active Threads Percentage set to 100.0
+[2026-12-14 21:10:49.650 Server 23504] Server Priority set to 0
+[2026-12-14 21:10:49.650 Server 23504] Static Partitioning mode disabled
+[2026-12-14 21:10:49.650 Server 23504] Server has started
+[2026-12-14 21:10:49.650 Server 23504] Received new client request from PID 23469
+[2026-12-14 21:10:49.650 Server 23504] Priority level of client {23469} is: 0 (NORMAL)
+[2026-12-14 21:10:49.650 Server 23504] Client {PID: 23469, Context ID: 0} connected
+[2026-12-14 21:10:49.651 Server 23504] Creating worker thread for client {PID: 23469, Context ID: 0}
+[2026-12-14 21:10:49.651 Server 23504] Received new client request from PID 23468
+[2026-12-14 21:10:49.651 Server 23504] Priority level of client {23468} is: 0 (NORMAL)
+[2026-12-14 21:10:49.651 Server 23504] Client {PID: 23468, Context ID: 0} connected
+[2026-12-14 21:10:49.651 Server 23504] Creating worker thread for client {PID: 23468, Context ID: 0}
+[2026-12-14 21:10:49.687 Server 23504] Received new client request from PID 23469
+[2026-12-14 21:10:49.687 Server 23504] Priority level of client {23469} is: 0 (NORMAL)
+[2026-12-14 21:10:49.687 Server 23504] Client {PID: 23469, Context ID: 1} connected
+[2026-12-14 21:10:49.687 Server 23504] Creating worker thread for client {PID: 23469, Context ID: 1}
+[2026-12-14 21:10:49.687 Server 23504] Device NVIDIA GeForce RTX 4070 (uuid GPU-b36dd15a-985a-0c3b-956c-8bad89f97a8e) is associated
+[2026-12-14 21:10:49.687 Server 23504] Status of client {PID: 23469, Context ID: 1} is ACTIVE
+[2026-12-14 21:10:49.687 Client 23469] Static partitioning mode disabled
+[2026-12-14 21:10:49.697 Server 23504] Received new client request from PID 23468
+[2026-12-14 21:10:49.697 Server 23504] Priority level of client {23468} is: 0 (NORMAL)
+[2026-12-14 21:10:49.697 Server 23504] Client {PID: 23468, Context ID: 1} connected
+[2026-12-14 21:10:49.697 Server 23504] Creating worker thread for client {PID: 23468, Context ID: 1}
+[2026-12-14 21:10:49.697 Server 23504] Device NVIDIA GeForce RTX 4070 (uuid GPU-b36dd15a-985a-0c3b-956c-8bad89f97a8e) is associated
+[2026-12-14 21:10:49.697 Server 23504] Status of client {PID: 23468, Context ID: 1} is ACTIVE
+[2026-12-14 21:10:49.698 Client 23468] Static partitioning mode disabled
+[2026-12-14 21:11:15.298 Server 23504] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 23468, Context ID: 1} exit
+[2026-12-14 21:11:15.298 Server 23504] Client {PID: 23468, Context ID: 1} exiting. Number of active client contexts is 1.
+[2026-12-14 21:11:15.300 Server 23504] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 23469, Context ID: 1} exit
+[2026-12-14 21:11:15.300 Server 23504] Client {PID: 23469, Context ID: 1} exiting. Number of active client contexts is 0.
+[2026-12-14 21:11:15.333 Server 23504] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 23469, Context ID: 0} exit
+[2026-12-14 21:11:15.333 Server 23504] Client process 23469 disconnected
+[2026-12-14 21:11:15.334 Server 23504] Server failed to receive command: the remote procedural call between the MPS server and the MPS client failed, assuming client {PID: 23468, Context ID: 0} exit
+[2026-12-14 21:11:15.334 Server 23504] Client process 23468 disconnected
+[2026-12-14 21:11:15.385 Server 23504] Server has been notified to shutdown
+[2026-12-14 21:11:15.385 Server 23504] Waiting for current clients to finish
+[2026-12-14 21:11:15.385 Server 23504] Exiting

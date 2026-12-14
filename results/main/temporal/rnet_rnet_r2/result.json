@@ -1,0 +1,20 @@
+{
+ "be": {
+  "throughput": 10.443662852985142
+ },
+ "hp": {
+  "p50_latency": 15376.654624938965,
+  "p95_latency": 29353.43710184097,
+  "p99_latency": 30895.950210094452,
+  "throughput": 17.91891453545058
+ },
+ "params": {
+  "label": "temporal",
+  "system": "temporal",
+  "combo": "rnet_rnet",
+  "rep": 2,
+  "rps": 40,
+  "hp_iters": 1000
+ },
+ "wall_s": 58.0
+}
