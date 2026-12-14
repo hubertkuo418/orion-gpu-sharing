@@ -16,4 +16,30 @@ orion.egg-info/
 benchmarking/examples/*
 benchmarking/eval/*
 benchmarking/results/*
-results
+
+# --- RTX 4070 reproduction ---
+venv
+build/
+*.so
+results/**/log.txt
+results/**/mps_pipe/
+results/**/client_*.json
+results/**/stop
+results/**/ready
+results/smoke/
+results/test/
+profiling/rtx4070/ncu_raw/*.log
+__pycache__/
+
+# keep our experiment inputs/outputs (upstream ignores *.json / *.csv / *.png globally)
+!experiments/*.json
+!results/**/
+!results/**/*.json
+!results/**/*.csv
+!results/**/*.md
+!results/figures/*.png
+!docs/**/*.png
+!profiling/rtx4070/ncu_raw/*.csv
+!benchmarking/model_kernels/rtx4070_*/*.csv
+results/**/client_*.json
+results/lite_gen/

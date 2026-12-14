@@ -1,95 +1,49 @@
-# Orion
+# Orion on an RTX 4070 — reproduction + two extensions
 
-Orion is a fine-grained scheduler for interference-free GPU sharing across ML workloads. It is based on our EuroSys'24 paper "Orion: Interference-aware, Fine-grained GPU Sharing for ML Applications".
-**If you are looking for the artifact for the EuroSys'24 paper, please go to the 'cuda1011_version' branch**
+GPU 虛擬化期末專題：重現 EuroSys'24 論文 **Orion: Interference-aware, Fine-grained GPU Sharing for ML Applications**，並提出兩個改進。
 
-## Table of Contents
-- [Introduction](#introduction)
-- [Example](#example)
-- [Project Structure](#project-structure)
-- [Hardware Requirement](#hardware-requirement)
-- [Hardware Configuration used in the paper](#hardware-configuration-used-in-the-paper)
-- [Installation](#installation)
-- [Debugging](#debugging)
-- [Paper](#paper)
+- 原始論文 / 程式：<https://github.com/eth-easl/orion>（MIT License，本 repo 保留其完整 git 歷史，原 README 在 [README_orion_upstream.md](README_orion_upstream.md)）
+- 硬體：NVIDIA GeForce RTX 4070（Ada, 46 SM, 12 GB）、AMD Ryzen 7 9700X、Ubuntu 26.04
+- 軟體：PyTorch 2.11 + CUDA 12.8 wheels、cuDNN 9.19、Nsight Compute 2024.1
 
-## Introduction
+## 文件
 
-Orion is a fine-grained, interference-free scheduler for GPU sharing across ML workloads. We assume one of the clients is high-priority, while the rest of the clients are best-effort.
+| # | 文件 | 內容 |
+|---|---|---|
+| 1 | [docs/01_orion_core_concepts.md](docs/01_orion_core_concepts.md) | Orion 的核心概念、架構與排程演算法 |
+| 2 | [docs/02_baseline_results.md](docs/02_baseline_results.md) | 在 RTX 4070 上的重現與 baseline 比較 |
+| 3 | [docs/03_improvement_results.md](docs/03_improvement_results.md) | 改進 A（SLO 自適應 BE budget）與改進 B（免 root 的輕量 profiling）|
+| 4 | [docs/04_presentation.md](docs/04_presentation.md) | 10 分鐘報告的投影片內容與講稿 |
 
-Orion intercepts CUDA, CUDNN, and CUBLAS calls and submits them into software queues.
-The _Scheduler_ polls these queues and schedules operations based on their resource requirements and their priority. See [ARCHITECTURE](ARCHITECTURE.md) for more details on the system and the scheduling policy.
+## 我們改了什麼
 
-Orion expects that each submitted job has a file where all of its operations, along with their profiles and Straming Multiprocessor (SM) requirements are listed. See [PROFILE](PROFILE.md) for detailed instructions on how to profile a client applications, and how to generate the profile files.
+| 項目 | 檔案 |
+|---|---|
+| 移植到 RTX 4070 / PyTorch 2.11：SM 數執行期偵測、免系統 CUDA toolkit 的 build | `src/scheduler/scheduler_eval.cpp`, `build_4070.sh`, `run_env.sh` |
+| **改進 A**：以 HP latency SLO 驅動的 AIMD 控制器，執行期調整 `DUR_THRESHOLD` | `src/scheduler/scheduler_eval.cpp`（`AdaptiveBudget`）|
+| **改進 B**：`ORION_GEN_PROFILE` 輕量 profiling（occupancy API + event timing + 規則分類，免 Nsight Compute、免 root、與攔截順序天然對齊）| `src/scheduler/scheduler_eval.cpp`（`gen_*`）, `src/cuda_capture/intercept_temp.cpp` |
+| 原版 ncu profiling 在 Ada 上的對齊與後處理 | `profiling/rtx4070/` |
+| Baselines：Streams、Time-slicing、MPS（獨立 process）| `experiments/standalone_client.py`, `experiments/run.py` |
+| 實驗與作圖 | `experiments/run.py`, `experiments/analyze.py` |
 
-## Project Structure
-```
-> tree .
-├── profiling                     # Scripts and instructions for profiling
-│   ├── benchmarks                # Scripts of DNN models for profiling
-│   ├── postprocessing            # Scripts for processing of profile files
-└── src                           # Source code
-│   ├── cuda_capture              # Code to intercept CUDA/CUDNN/CUBLAS calls
-│   └── scheduler                 # Implementation of the scheduling policy
-│   └── scheduler_frontend.py     # Python interface for the Orion scheduler
-└── benchmarking                  # Scripts and configuration files for benchmarking
-|   ├── benchmark_suite           # Training and inference scripts
-|   ├── model_kernels             # Files containing profile information for the submitted models
-└── related                       # Some of the related baselines: MPS, Streams, Tick-Tock
-└── artifact_evaluation           # Scripts and instructions for artifact evaluation
-|   ├── example                   # Basic example to test Orion functionality
-|   ├── fig7                      # Scripts to reproduce Figure 7 of the paper
-|   ├── fig10                     # Scripts to reproduce Figure 10 of the paper
-└── setup                         # Instructions and scripts to install Orion's prerequisites.
-```
-
-## Hardware Requirements
-Orion currently supports NVIDIA GPUs.
-
-## Hardware Configuration
-The current version of Orion has been tested on NVIDIA H100 and RTX-3090, with CUDA 12.6.
-
-For the experiments presented in the paper, we evaluated Orion in Google Cloud Platform VMs with the following configurations:
-* n1-standard-8 VM (8 vCPUs, 30GB of DRAM) with an V100-16GB GPU, with CUDA 10.2
-* a2-highgpu-1g VM (12 vCPUs, 85GB of DRAM) with an A100-40GB GPU, with CUDA 11.3
-In both cases, the machines have Ubuntu 18.04.
-
-## Installation
-see [INSTALL](INSTALL.md).
-
-## Debugging
-see [DEBUGGING](DEBUGGING.md).
-
-## Example
-
-See [PROFILE](PROFILE.md) to generate profiling files for each workload.
-Create a json file containing all the info for the workloads that are about to share the GPU. See examples under 'artifact_evaluation/example'.
-
-The file 'launch_jobs.py' is responsible for spawning the scheduler and the application thread(s). Orion uses *LD_PRELOAD* to overwrite calls in CUDA runtime, CUDNN and CUBLAS.
-This is an example of running the 'launch_jobs.py' script with only one client using a config found [here](benchmarking/config.json):
+## 快速開始
 
 ```bash
-LD_PRELOAD=/root/orion/src/cuda_capture/libinttemp.so:/usr/local/lib/python3.10/dist-packages/torch/lib/../../nvidia/cudnn/lib/libcudnn.so.9:/usr/local/lib/python3.10/dist-packages/torch/lib/../../nvidia/cublas/lib/libcublasLt.so.12:/usr/local/lib/python3.10/dist-packages/torch/lib/../../nvidia/cublas/lib/libcublas.so.12 python3 benchmarking/launch_jobs.py --algo orion --config_file benchmarking/config.json
-```
+# 1. 環境（需要 python3-venv、g++）
+python3 -m venv ../.venv && ../.venv/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+../.venv/bin/pip install numpy pandas matplotlib "nvidia-cuda-cccl-cu12==12.8.*"
+ln -s "$(pwd)" ~/orion && ln -s "$(realpath ../.venv)" ~/orion/venv   # Orion 寫死 ~/orion；路徑不能有空白
 
+# 2. 編譯
+./build_4070.sh
 
-## Paper
-If you use Orion, please cite our paper:
-```bibtex
-@inproceedings{eurosys24orion,
-  author = {Strati, Foteini and Ma, Xianzhe and Klimovic, Ana},
-  title = {Orion: Interference-aware, Fine-grained GPU Sharing for ML Applications},
-  year = {2024},
-  isbn = {9798400704376},
-  publisher = {Association for Computing Machinery},
-  address = {New York, NY, USA},
-  url = {https://doi.org/10.1145/3627703.3629578},
-  doi = {10.1145/3627703.3629578},
-  booktitle = {Proceedings of the Nineteenth European Conference on Computer Systems},
-  pages = {1075–1092},
-  numpages = {18},
-  keywords = {GPUs, Machine Learning},
-  location = {Athens, Greece},
-  series = {EuroSys '24}
-}
+# 3. 產生輕量 profile（改進 B，幾秒）
+experiments/gen_lite_profiles.sh
+
+# 4. 原版 profile（需要 GPU performance counter 權限）
+sudo profiling/rtx4070/run_ncu.sh && venv/bin/python profiling/rtx4070/build_ncu_profiles.py
+
+# 5. 實驗
+venv/bin/python experiments/run.py --systems ideal,be_alone,temporal,timeslice,streams,mps,reef,orion,orion_lite --tag main --reps 3
+venv/bin/python experiments/analyze.py main
 ```

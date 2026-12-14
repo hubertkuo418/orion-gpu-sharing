@@ -19,6 +19,8 @@ volatile bool* client_stop_ack;
 volatile bool* affinity_set;
 volatile cudaStream_t** client_streams;
 volatile bool is_sequential=false;
+// Improvement B: set by block(it) so the scheduler can detect iteration boundaries without a known num_kernels
+volatile int* client_waiting_iter = NULL;
 
 
 cudaError_t (*kernel_func)(const void* func, dim3 gridDim, dim3 blockDim, void** args, size_t sharedMem, cudaStream_t stream) = NULL;
@@ -131,6 +133,8 @@ extern "C" {
 		int idx = get_idx();
 		assert (idx >= 0);
 		volatile bool* status_ar = client_request_status[idx];
+		if (client_waiting_iter != NULL)
+			client_waiting_iter[idx] = it+1;
 		while (!status_ar[it]);
 	}
 

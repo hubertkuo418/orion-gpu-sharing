@@ -1,4 +1,8 @@
 #include "scheduler.h"
+#include <algorithm>
+#include <map>
+#include <cstdlib>
+#include <chrono>
 #define MIN_DURATION 100000 // might need to change this - emperical
 
 using namespace std;
@@ -17,7 +21,7 @@ std::chrono::time_point<std::chrono::high_resolution_clock>* total_client_starts
 bool** client_starts_set;
 vector<vector<float>> client_durations;
 
-int max_sms = 132; // h100
+int max_sms = 132; // default (H100); overwritten at setup() from the device attribute
 queue<struct func_record>** client_buffers;
 pthread_mutex_t** client_mutexes;
 queue<struct func_record>** buffers;
@@ -37,6 +41,211 @@ int* event_ids;
 int status;
 vector<int> max_sms_clients;
 vector<bool> is_train;
+
+// ===== Improvement A: adaptive BE-duration budget (SLO-driven AIMD) =====
+// Original Orion uses a static `depth` (= --orion_max_be_duration, in ns) as the cap on the
+// aggregate duration of in-flight best-effort kernels. We adapt it at runtime:
+//   * every ORION_ADAPT_WINDOW finished high-priority requests, compute the window's p95 latency
+//   * p95 > SLO          -> budget = max(min, budget * ORION_ADAPT_MD)      (multiplicative decrease)
+//   * p95 < SLO * margin -> budget = min(max, budget + ORION_ADAPT_AI)      (additive increase)
+// Enabled with ORION_ADAPTIVE=1; all knobs are environment variables so the CLI stays unchanged.
+static long env_long(const char* k, long d) { const char* v = getenv(k); return v ? atol(v) : d; }
+static double env_double(const char* k, double d) { const char* v = getenv(k); return v ? atof(v) : d; }
+
+struct AdaptiveBudget {
+	bool enabled = false;
+	double slo_ms = 0;
+	double margin = 0.8;
+	double md = 0.5;
+	long ai = 20000;          // ns added per window
+	long min_b = 1000;        // ns
+	long max_b = 10000000;    // ns
+	int window = 20;
+	long budget = 0;
+	vector<float> lat;
+	FILE* log = NULL;
+	std::chrono::time_point<std::chrono::high_resolution_clock> t0;
+
+	FILE* hp_log = NULL;
+
+	void init(long initial) {
+		enabled = env_long("ORION_ADAPTIVE", 0) != 0;
+		budget = initial;
+		t0 = std::chrono::high_resolution_clock::now();
+		const char* hl = getenv("ORION_HP_LOG");
+		if (hl) { hp_log = fopen(hl, "w"); if (hp_log) fprintf(hp_log, "time_s,service_ms,budget_ns\n"); }
+		if (!enabled) return;
+		slo_ms = env_double("ORION_SLO_MS", 20.0);
+		margin = env_double("ORION_ADAPT_MARGIN", 0.8);
+		md = env_double("ORION_ADAPT_MD", 0.5);
+		ai = env_long("ORION_ADAPT_AI", 20000);
+		min_b = env_long("ORION_ADAPT_MIN", 1000);
+		max_b = env_long("ORION_ADAPT_MAX", 10000000);
+		window = (int)env_long("ORION_ADAPT_WINDOW", 20);
+		const char* lp = getenv("ORION_ADAPT_LOG");
+		if (lp) { log = fopen(lp, "w"); if (log) fprintf(log, "time_s,window_p95_ms,budget_ns\n"); }
+		printf("[orion-adaptive] SLO=%.2f ms, init budget=%ld ns, window=%d, AI=%ld ns, MD=%.2f, range=[%ld,%ld]\n",
+			slo_ms, budget, window, ai, md, min_b, max_b);
+	}
+
+	void on_hp_request(float ms) {
+		if (hp_log) {
+			double t = std::chrono::duration<double>(std::chrono::high_resolution_clock::now() - t0).count();
+			fprintf(hp_log, "%.4f,%.4f,%ld\n", t, ms, budget);
+		}
+		if (!enabled) return;
+		lat.push_back(ms);
+		if ((int)lat.size() < window) return;
+		vector<float> v = lat;
+		sort(v.begin(), v.end());
+		float p95 = v[(v.size()*95)/100 < v.size() ? (v.size()*95)/100 : v.size()-1];
+		if (p95 > slo_ms) budget = max(min_b, (long)(budget * md));
+		else if (p95 < slo_ms * margin) budget = min(max_b, budget + ai);
+		lat.clear();
+		if (log) {
+			double t = std::chrono::duration<double>(std::chrono::high_resolution_clock::now() - t0).count();
+			fprintf(log, "%.4f,%.4f,%ld\n", t, p95, budget);
+			fflush(log);
+		}
+	}
+};
+static AdaptiveBudget adaptive;
+
+// ===== Improvement B: lightweight, root-free profile generation ("orion-lite") =====
+// ORION_GEN_PROFILE=<prefix> with kernel_file "auto": run ONE client alone, and for every op the
+// interceptor captures, record (in capture order, so the profile is aligned by construction):
+//   * SM need  : ceil(grid / blocksPerSM) with blocksPerSM from cudaOccupancyMaxActiveBlocksPerMultiprocessor
+//                (library calls -- cuDNN / cuBLAS -- hide their launch config: assume the whole GPU)
+//   * duration : cudaEvent timing around the op (solo run, ns)
+//   * class    : rules on the kernel name (cudaFuncGetName) / library API type
+// No Nsight Compute, no performance counters, no root.  Iteration boundaries come from the client's
+// block(it) call, so num_kernels does not have to be known in advance.
+struct GenOp { int type; string name; int grid; int block; size_t smem; int bpsm; int sm; int prof; float dur; };
+static bool gen_mode = false;
+static string gen_prefix;
+static volatile int* gen_waiting = NULL;
+static vector<vector<vector<GenOp>>> gen_trace; // client -> iteration -> ops
+static cudaEvent_t gen_ev0, gen_ev1;
+extern int max_sms;
+
+static const char* rec_type_name(int t) {
+	switch (t) {
+		case KERNEL_RECORD: return "kernel";
+		case CUDNN_CONV_RECORD: return "cudnnConvolutionForward";
+		case CUDNN_BACKEND_RECORD: return "cudnnBackendExecute";
+		case CUDNN_BNORM_RECORD: return "cudnnBatchNormForwardTraining";
+		case CUDNN_BNORM_INF_RECORD: return "cudnnBatchNormForwardInference";
+		case CUDNN_RNN_INF_RECORD: return "cudnnRNNForwardInference";
+		case CUDNN_RNN_TRAIN_RECORD: return "cudnnRNNForwardTraining";
+		case CUDNN_CONV_DATA_RECORD: return "cudnnConvolutionBackwardData";
+		case CUDNN_CONV_FILTER_RECORD: return "cudnnConvolutionBackwardFilter";
+		case CUDNN_BNORM_BACKWARD_RECORD: return "cudnnBatchNormBackward";
+		case CUBLAS_SGEMM_RECORD: return "cublasSgemm";
+		case CUBLAS_SGEMM_STRIDED_RECORD: return "cublasSgemmStridedBatched";
+		case CUBLAS_MATMUL_RECORD: return "cublasLtMatmul";
+		default: return "other";
+	}
+}
+
+static bool name_has(const string& n, std::initializer_list<const char*> keys) {
+	for (auto k : keys) if (n.find(k) != string::npos) return true;
+	return false;
+}
+
+// 1 = compute-bound, 0 = memory-bound, -1 = unknown (Orion's convention)
+static int classify_op(int type, const string& name) {
+	switch (type) {
+		case CUDNN_CONV_RECORD: case CUDNN_BACKEND_RECORD: case CUDNN_CONV_DATA_RECORD:
+		case CUDNN_CONV_FILTER_RECORD: case CUBLAS_SGEMM_RECORD: case CUBLAS_SGEMM_STRIDED_RECORD:
+		case CUBLAS_MATMUL_RECORD: case CUDNN_RNN_INF_RECORD: case CUDNN_RNN_TRAIN_RECORD:
+			return 1;
+		case CUDNN_BNORM_RECORD: case CUDNN_BNORM_INF_RECORD: case CUDNN_BNORM_BACKWARD_RECORD:
+			return 0;
+		default: break;
+	}
+	string n = name;
+	for (auto& c : n) c = tolower(c);
+	if (name_has(n, {"gemm", "conv", "xmma", "cutlass", "wgrad", "dgrad", "implicit", "winograd"}))
+		return 1;
+	if (name_has(n, {"elementwise", "vectorized", "reduce", "batch_norm", "batchnorm", "pool", "softmax",
+	                 "copy", "cat_", "catarray", "index", "fill", "norm", "unrolled", "scatter", "gather",
+	                 "multi_tensor", "adam", "sgd", "embedding", "nll_loss", "transpose", "upsample"}))
+		return 0;
+	return -1;
+}
+
+static void gen_schedule(func_record* fr, cudaStream_t* stream, int c, cudaEvent_t* ev, int* seen_, int* event_ids_, int evid, int cur_iter) {
+	func_record rec = *fr;
+	int before = seen_[c];
+	cudaEventRecord(gen_ev0, *stream);
+	schedule_kernel(rec, stream, c, ev, seen_, event_ids_, evid);
+	cudaEventRecord(gen_ev1, *stream);
+	cudaEventSynchronize(gen_ev1);
+	if (seen_[c] == before) return; // malloc / memcpy / memset are not "ops" in Orion's profile
+	float ms = 0; cudaEventElapsedTime(&ms, gen_ev0, gen_ev1);
+	GenOp op;
+	op.type = rec.type; op.grid = 0; op.block = 0; op.smem = 0; op.bpsm = 0; op.sm = max_sms;
+	op.dur = ms * 1e6f;
+	if (rec.type == KERNEL_RECORD) {
+		kernel_record k = rec.data.krecord;
+		const char* nm = NULL;
+		if (cudaFuncGetName(&nm, k.func) == cudaSuccess && nm) op.name = nm; else op.name = "unknown_kernel";
+		op.grid = k.gridDim.x * k.gridDim.y * k.gridDim.z;
+		op.block = k.blockDim.x * k.blockDim.y * k.blockDim.z;
+		op.smem = k.sharedMem;
+		int nb = 0;
+		if (cudaOccupancyMaxActiveBlocksPerMultiprocessor(&nb, k.func, op.block, k.sharedMem) != cudaSuccess || nb <= 0) nb = 1;
+		cudaGetLastError();
+		op.bpsm = nb;
+		op.sm = (op.grid + nb - 1) / nb;
+	} else {
+		op.name = rec_type_name(rec.type);
+	}
+	for (auto& ch : op.name) if (ch == ',') ch = ';';
+	op.prof = classify_op(rec.type, op.name);
+	if ((int)gen_trace[c].size() <= cur_iter) gen_trace[c].resize(cur_iter + 1);
+	gen_trace[c][cur_iter].push_back(op);
+}
+
+static void gen_write(int num_clients) {
+	for (int c = 0; c < num_clients; c++) {
+		auto& its = gen_trace[c];
+		string tp = gen_prefix + "_trace.csv";
+		FILE* f = fopen(tp.c_str(), "w");
+		fprintf(f, "iter,idx,type,name,grid,block,smem,blocks_per_sm,sm_needed,profile,duration_ns\n");
+		for (size_t it = 0; it < its.size(); it++)
+			for (size_t k = 0; k < its[it].size(); k++) {
+				auto& o = its[it][k];
+				fprintf(f, "%zu,%zu,%s,%s,%d,%d,%zu,%d,%d,%d,%.0f\n", it, k, rec_type_name(o.type), o.name.c_str(), o.grid, o.block, o.smem, o.bpsm, o.sm, o.prof, o.dur);
+			}
+		fclose(f);
+		// steady state = iterations >= 2 that have the most common op count; per-op median duration
+		std::map<size_t, int> cnt;
+		for (size_t it = 2; it < its.size(); it++) cnt[its[it].size()]++;
+		size_t n = 0; int best = -1;
+		for (auto& kv : cnt) if (kv.second > best) { best = kv.second; n = kv.first; }
+		auto write_profile = [&](const string& path, const vector<GenOp>& ops, vector<vector<float>>* durs) {
+			FILE* g = fopen(path.c_str(), "w");
+			fprintf(g, "Name,Profile,Memory_footprint,SM_usage,Duration,Block,Grid\n");
+			for (size_t k = 0; k < ops.size(); k++) {
+				float d = ops[k].dur;
+				if (durs) { auto v = (*durs)[k]; sort(v.begin(), v.end()); d = v[v.size()/2]; }
+				fprintf(g, "%s,%d,0,%d,%.0f,%d,%d\n", ops[k].name.c_str(), ops[k].prof, ops[k].sm, d, ops[k].block, ops[k].grid);
+			}
+			fclose(g);
+		};
+		if (!its.empty() && !its[0].empty()) write_profile(gen_prefix + "_0", its[0], NULL);
+		if (n > 0) {
+			vector<vector<float>> durs(n);
+			const vector<GenOp>* ref = NULL;
+			for (size_t it = 2; it < its.size(); it++)
+				if (its[it].size() == n) { ref = &its[it]; for (size_t k = 0; k < n; k++) durs[k].push_back(its[it][k].dur); }
+			write_profile(gen_prefix + "_1", *ref, &durs);
+		}
+		printf("[orion-lite] client %d: iter0 ops=%zu, steady ops=%zu (%d iters). Wrote %s_{0,1,trace.csv}\n",
+			c, its.empty() ? 0 : its[0].size(), n, best, gen_prefix.c_str());
+	}
+}
 
 // reef
 int lp_idx = 0;
@@ -263,6 +472,10 @@ void* Scheduler::busy_wait_profile(int num_clients, int iter, bool warmup, int w
 	float hp_iter_duration = 0.0; // 1 is the hp client
 	float hp_limit_float = (float)hp_limit;
 
+	if (!warmup && !reef && !seq) adaptive.init(depth);
+	static bool streams_policy = env_long("ORION_POLICY_STREAMS", 0) != 0;
+	long be_budget = depth;
+
 	// if hp is inference, use max_sms + also there is no update phase
 	if (!is_train[hp_client]) {
 		sm_threshold = max_sms;
@@ -306,6 +519,9 @@ void* Scheduler::busy_wait_profile(int num_clients, int iter, bool warmup, int w
 			if (frecords[hp_client] != NULL) { // high priority
 
 				op_info op_info_1 = op_info_vector[hp_client][seen[hp_client]];
+				if (gen_mode)
+					gen_schedule(frecords[hp_client], sched_streams[hp_client], hp_client, events[hp_client][event_ids[hp_client]], seen, event_ids, hp_client, num_client_cur_iters[hp_client]);
+				else
 				schedule_kernel(*(frecords[hp_client]), sched_streams[hp_client], hp_client, events[hp_client][event_ids[hp_client]], seen, event_ids, hp_client);
 				streams[hp_client] = 1;
 				profiles[hp_client] = op_info_1.profile;
@@ -325,7 +541,9 @@ void* Scheduler::busy_wait_profile(int num_clients, int iter, bool warmup, int w
 
 					//printf("%d, %d, %d\n", low_sms, high_sms, sm_threshold);
 
-					if ((num_clients==1) || (seen[hp_client]==0) || (frecords[j]->type == MALLOC_RECORD) || (frecords[j]->type == MEMCPY_RECORD) || (frecords[j]->type == MEMSET_RECORD) || (frecords[j]->type == FREE_RECORD))
+					if (streams_policy) // baseline: plain CUDA streams with priorities, no interference checks
+						schedule = true;
+					else if ((num_clients==1) || (seen[hp_client]==0) || (frecords[j]->type == MALLOC_RECORD) || (frecords[j]->type == MEMCPY_RECORD) || (frecords[j]->type == MEMSET_RECORD) || (frecords[j]->type == FREE_RECORD))
 						schedule = true;
 					else if (num_client_cur_iters[j] <= 10 || num_client_cur_iters[hp_client] >= num_client_max_iters[hp_client]) {
 						schedule = true;
@@ -358,7 +576,8 @@ void* Scheduler::busy_wait_profile(int num_clients, int iter, bool warmup, int w
 						size += op_info_0.sm_used;
 						if ((frecords[j]->type != MALLOC_RECORD) && (frecords[j]->type != MEMCPY_RECORD) && (frecords[j]->type != MEMSET_RECORD) && (frecords[j]->type != FREE_RECORD))
 							sum += op_info_0.duration;
-						if (sum > depth && num_client_cur_iters[hp_client] < num_client_max_iters[hp_client]) {
+						if (adaptive.enabled && !warmup) be_budget = adaptive.budget;
+						if (sum > be_budget && num_client_cur_iters[hp_client] < num_client_max_iters[hp_client]) {
 							large_found = true;
 						}
 						schedule_kernel(*(frecords[j]), sched_streams[j], j, events[j][event_ids[j]], seen, event_ids, j);
@@ -375,11 +594,18 @@ void* Scheduler::busy_wait_profile(int num_clients, int iter, bool warmup, int w
 		int finished = 0;
 		for (int i=0; i<num_clients; i++) {
 			//printf("Client %d, seen is %d, all is %d\n", i, seen[i], num_client_kernels[i]);
-			if (
+			bool already_finished = (
 				(num_client_cur_iters[i] == num_client_max_iters[i])
 				|| (warmup && (num_client_cur_iters[i]==warmup_iters))
 				|| (stop_ack[i] == true)
-			)
+			);
+			if (!already_finished && gen_mode && !locked[i] && seen[i] > 0 && gen_waiting[i] == num_client_cur_iters[i]+1) {
+				pthread_mutex_lock(client_mutexes[i]);
+				bool empty = client_buffers[i]->empty();
+				pthread_mutex_unlock(client_mutexes[i]);
+				if (empty) num_client_kernels[i] = seen[i];
+			}
+			if (already_finished)
 				finished += 1;
 			else if (seen[i] == num_client_kernels[i]) {
 				// check if GPU work for this client has finished
@@ -416,11 +642,14 @@ void* Scheduler::busy_wait_profile(int num_clients, int iter, bool warmup, int w
 					DEBUG_PRINT("UNLOCK CLIENT %d\n", i);
 					num_client_cur_iters[i] += 1;
 					locked[i] = false;
+					if (gen_mode) num_client_kernels[i] = 1 << 29; // boundary re-detected every iteration
 
 					auto end = std::chrono::high_resolution_clock::now();
 					float duration = std::chrono::duration_cast<std::chrono::microseconds>(end - client_starts[i]).count();
 					duration /= 1000.0;
 					client_durations[i].push_back(duration);
+					if (!warmup && !reef && !seq && i==hp_client && !is_train[hp_client])
+						adaptive.on_hp_request(duration);
 					if (!reef && !seq && i==hp_client && is_train[hp_client]) {
 						printf("Client %d finished iteration %d, it took %f ms\n", i, num_client_cur_iters[i], duration);
 						hp_iter_duration += duration;
@@ -479,6 +708,8 @@ void* Scheduler::busy_wait_profile(int num_clients, int iter, bool warmup, int w
 		float duration = std::chrono::duration_cast<std::chrono::milliseconds>(end_total - start_total).count();
 		duration /= 1000.0;
 		printf("Total loop took %f sec\n", duration);
+		if (gen_mode) gen_write(num_clients);
+		if (adaptive.hp_log) fflush(adaptive.hp_log);
 		//process_eval(client_durations);
 	}
 
@@ -498,6 +729,11 @@ extern "C" {
 
 		// TODO: make this more generic, e.g. pass files/models w.r.t input
 		printf("KERNEL_INFO_FILE IS %s\n", kernel_info_file);
+		if (strcmp(kernel_info_file, "auto") == 0) {
+			// placeholder profile for ORION_GEN_PROFILE runs: unknown profile, whole GPU, 0 duration
+			for (int k = 0; k < 200000; k++) ops.push_back({"auto", -1, 0, max_sms, 0.0f});
+			return;
+		}
 		string line;
 		std::ifstream infile(kernel_info_file);
 		assert (infile.is_open());
@@ -586,6 +822,29 @@ extern "C" {
 
 		for (int i=0; i<=num_clients; i++) {
 			DEBUG_PRINT("Scheduler setup the thread id at %d to be %d\n", i, (*thread_ids_all)[i]);
+		}
+
+		// query the real number of SMs (RTX 4070 = 46) instead of the hard-coded H100 value
+		{
+			int dev = 0, sms = 0;
+			cudaGetDevice(&dev);
+			if (cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, dev) == cudaSuccess && sms > 0)
+				max_sms = sms;
+			printf("[orion] max_sms = %d\n", max_sms);
+		}
+
+		const char* gp = getenv("ORION_GEN_PROFILE");
+		if (gp) {
+			gen_mode = true;
+			gen_prefix = gp;
+			gen_trace.resize(num_clients);
+			cudaEventCreate(&gen_ev0);
+			cudaEventCreate(&gen_ev1);
+			volatile int** wp = (volatile int**)dlsym(klib, "client_waiting_iter");
+			assert(wp != NULL);
+			*wp = (volatile int*)calloc(num_clients, sizeof(int));
+			gen_waiting = *wp;
+			printf("[orion-lite] profile generation mode, output prefix %s\n", gp);
 		}
 
 		// 2. metadata structures
