@@ -19,6 +19,6 @@ def results_dir():
     if not os.path.isdir(parent):
         # e.g. the external disk is not mounted: fail instead of writing somewhere unexpected
         raise SystemExit(f"[orion] results dir {p}: {parent} does not exist "
-                         f"(external disk not mounted? e.g. `udisksctl mount -b /dev/sda2`)")
+                         f"(external disk not mounted? e.g. `sudo mount /mnt/HDD`)")
     os.makedirs(p, exist_ok=True)
     return p
