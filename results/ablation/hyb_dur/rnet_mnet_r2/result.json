@@ -1,0 +1,22 @@
+{
+ "be": {
+  "throughput": 10.347144519992716
+ },
+ "hp": {
+  "p50_latency": 2.240777015686035,
+  "p95_latency": 3.4919619560241695,
+  "p99_latency": 4.090013504028321,
+  "throughput": 41.1392187275442
+ },
+ "params": {
+  "label": "hyb_dur",
+  "system": "orion",
+  "combo": "rnet_mnet",
+  "rep": 2,
+  "rps": 40,
+  "hp_iters": 1000,
+  "profile_set": "hyb_dur",
+  "be_duration": 100000
+ },
+ "wall_s": 26.8
+}

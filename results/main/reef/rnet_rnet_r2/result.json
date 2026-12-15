@@ -1,0 +1,21 @@
+{
+ "be": {
+  "throughput": 9.855950574811274
+ },
+ "hp": {
+  "p50_latency": 53.12228202819824,
+  "p95_latency": 211.81410551071158,
+  "p99_latency": 279.8908185958863,
+  "throughput": 40.99742729937759
+ },
+ "params": {
+  "label": "reef",
+  "system": "reef",
+  "combo": "rnet_rnet",
+  "rep": 2,
+  "rps": 40,
+  "hp_iters": 1000,
+  "profile_set": "lite"
+ },
+ "wall_s": 27.0
+}

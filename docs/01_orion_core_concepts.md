@@ -78,7 +78,7 @@ Orion 觀察到：
 
 ## 6. 論文主要結果（V100 / A100）
 
-- HP 推論 + BE 訓練：Orion 的 HP p99 latency 只比「HP 獨佔 GPU」多約 **7.3%**，BE throughput 遠高於 temporal sharing。
+- 論文摘要：對高優先權推論工作，Orion 的 tail latency 明顯優於現有共享方式；同時把 BE 推論工作放在同一張 GPU 上，**每張 GPU 的請求吞吐最多提高 7.3 倍**。實驗在 V100-16GB 與 A100-40GB 上進行。
 - 相較 MPS、Streams、REEF、Tick-Tock，在 tail latency 與總吞吐之間取得較好的平衡。
 - 成本：每次呼叫多一次攔截加入 queue，單一 client 的額外負擔很小。
 

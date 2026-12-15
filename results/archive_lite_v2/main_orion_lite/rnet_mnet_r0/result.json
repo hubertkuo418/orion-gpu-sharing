@@ -1,0 +1,22 @@
+{
+ "be": {
+  "throughput": 10.286021228579957
+ },
+ "hp": {
+  "p50_latency": 2.25675106048584,
+  "p95_latency": 3.543281555175781,
+  "p99_latency": 4.032294750213624,
+  "throughput": 41.06214500203809
+ },
+ "params": {
+  "label": "orion_lite",
+  "system": "orion_lite",
+  "combo": "rnet_mnet",
+  "rep": 0,
+  "rps": 40,
+  "hp_iters": 1000,
+  "profile_set": "lite",
+  "be_duration": 100000
+ },
+ "wall_s": 26.9
+}

@@ -13,6 +13,11 @@ Per kernel, the ORIGINAL method is applied:
   * duration: gpu__time_duration
 Library op = max SM, sum duration, combined class (Orion's get_profile).
 
+Ada adaptation: PyTorch runs FP32 convs/GEMMs as TF32 tensor-core kernels (cutlass tensorop s1688gemm),
+which execute almost no FP32 SASS instructions, so the V100-era FP32-only roofline calls them memory-bound.
+By default we add tensor-pipe FLOPs (one HMMA.1688.F32.TF32 warp instruction = 16*8*8*2 = 2048 FLOP).
+NCU_NAIVE=1 reproduces the unmodified FP32-only rule (writes rtx4070_ncu_naive/ and lite_vs_ncu_naive.json).
+
 Usage: python build_ncu_profiles.py   (after `sudo profiling/rtx4070/run_ncu.sh`)
 """
 import json
@@ -25,7 +30,10 @@ import pandas as pd
 ORION = os.path.expanduser("~/orion")
 RAW = f"{ORION}/profiling/rtx4070/ncu_raw"
 LITE = f"{ORION}/benchmarking/model_kernels/rtx4070_lite"
-OUT = f"{ORION}/benchmarking/model_kernels/rtx4070_ncu"
+NAIVE = os.environ.get("NCU_NAIVE", "0") == "1"
+SUFFIX = "_naive" if NAIVE else ""
+OUT = f"{ORION}/benchmarking/model_kernels/rtx4070_ncu{SUFFIX}"
+TF32_MMA_FLOP = 16 * 8 * 8 * 2
 STEMS = ["resnet50_4_fwd", "mobilenet_v2_4_fwd", "resnet50_32_train", "mobilenet_v2_64_train"]
 
 # RTX 4070: 5888 FP32 lanes * 2 FLOP * 2.475 GHz = 29.1 TFLOP/s, 504 GB/s  ->  knee ~ 57.8 FLOP/B
@@ -50,6 +58,8 @@ def load_ncu(path):
              + num("smsp__sass_thread_inst_executed_op_fmul_pred_on.sum.per_cycle_elapsed")
              + 2 * num("smsp__sass_thread_inst_executed_op_ffma_pred_on.sum.per_cycle_elapsed")) \
         * num("smsp__cycles_elapsed.avg.per_second")
+    if not NAIVE:  # tensor-core FLOP/s = HMMA warp instructions * FLOP per instruction / duration
+        flops = flops + num("sm__inst_executed_pipe_tensor.sum") * TF32_MMA_FLOP / (num("gpu__time_duration.sum") * 1e-9).clip(lower=1e-9)
     byts = num("dram__bytes.sum.per_second").clip(lower=1e-3)
     comp, dram = num("sm__throughput.avg.pct_of_peak_sustained_elapsed"), num("dram__throughput.avg.pct_of_peak_sustained_elapsed")
     ai = (flops / byts).values
@@ -176,4 +186,4 @@ for stem in STEMS:
     print(stem, json.dumps(report[stem], indent=1, default=str))
 
 os.makedirs(f"{ORION}/results/profiles", exist_ok=True)
-json.dump(report, open(f"{ORION}/results/profiles/lite_vs_ncu.json", "w"), indent=1, default=str)
+json.dump(report, open(f"{ORION}/results/profiles/lite_vs_ncu{SUFFIX}.json", "w"), indent=1, default=str)

@@ -1,0 +1,146 @@
+{
+ "resnet50_4_fwd": {
+  "ops": 174,
+  "ncu_kernels": 215,
+  "ambiguous_library_ops": 46,
+  "class_agreement_all": 0.8218390804597702,
+  "class_agreement_known": 0.9662162162162162,
+  "class_agreement_time_weighted": 0.9443197883295936,
+  "confusion_ncu_rows_lite_cols": {
+   "-1": {
+    "0": 26,
+    "1": 0
+   },
+   "0": {
+    "0": 93,
+    "1": 4
+   },
+   "1": {
+    "0": 1,
+    "1": 50
+   }
+  },
+  "sm_exact_match_kernel_ops": 1.0,
+  "duration_ratio_lite_over_ncu_median": 0.8035085431068214,
+  "total_duration_ms_lite": 3.842112,
+  "total_duration_ms_ncu": 4.934464,
+  "ncu_classes": {
+   "0": 97,
+   "1": 51,
+   "-1": 26
+  },
+  "lite_classes": {
+   "0": 120,
+   "1": 54
+  }
+ },
+ "mobilenet_v2_4_fwd": {
+  "ops": 151,
+  "ncu_kernels": 157,
+  "ambiguous_library_ops": 6,
+  "class_agreement_all": 0.7152317880794702,
+  "class_agreement_known": 0.8780487804878049,
+  "class_agreement_time_weighted": 0.7105011060212844,
+  "confusion_ncu_rows_lite_cols": {
+   "-1": {
+    "0": 28,
+    "1": 0
+   },
+   "0": {
+    "0": 87,
+    "1": 15
+   },
+   "1": {
+    "0": 0,
+    "1": 21
+   }
+  },
+  "sm_exact_match_kernel_ops": 1.0,
+  "duration_ratio_lite_over_ncu_median": 0.8400954653937948,
+  "total_duration_ms_lite": 1.439264,
+  "total_duration_ms_ncu": 1.837216,
+  "ncu_classes": {
+   "0": 102,
+   "-1": 28,
+   "1": 21
+  },
+  "lite_classes": {
+   "0": 115,
+   "1": 36
+  }
+ },
+ "resnet50_32_train": {
+  "ops": 465,
+  "ncu_kernels": 665,
+  "ambiguous_library_ops": 185,
+  "class_agreement_all": 0.7978494623655914,
+  "class_agreement_known": 0.9048780487804878,
+  "class_agreement_time_weighted": 0.9004377803541584,
+  "confusion_ncu_rows_lite_cols": {
+   "-1": {
+    "0": 55,
+    "1": 0
+   },
+   "0": {
+    "0": 249,
+    "1": 39
+   },
+   "1": {
+    "0": 0,
+    "1": 122
+   }
+  },
+  "sm_exact_match_kernel_ops": 1.0,
+  "duration_ratio_lite_over_ncu_median": 0.8888888888888888,
+  "total_duration_ms_lite": 89.414176,
+  "total_duration_ms_ncu": 102.648736,
+  "ncu_classes": {
+   "0": 288,
+   "1": 122,
+   "-1": 55
+  },
+  "lite_classes": {
+   "0": 304,
+   "1": 161
+  }
+ },
+ "mobilenet_v2_64_train": {
+  "ops": 418,
+  "ncu_kernels": 472,
+  "ambiguous_library_ops": 107,
+  "class_agreement_all": 0.7248803827751196,
+  "class_agreement_known": 0.8347107438016529,
+  "class_agreement_time_weighted": 0.8535334347911413,
+  "confusion_ncu_rows_lite_cols": {
+   "-1": {
+    "-1": 0,
+    "0": 55,
+    "1": 0
+   },
+   "0": {
+    "-1": 1,
+    "0": 255,
+    "1": 59
+   },
+   "1": {
+    "-1": 0,
+    "0": 0,
+    "1": 48
+   }
+  },
+  "sm_exact_match_kernel_ops": 1.0,
+  "duration_ratio_lite_over_ncu_median": 0.8727734048381051,
+  "total_duration_ms_lite": 76.9472,
+  "total_duration_ms_ncu": 86.42016,
+  "ncu_classes": {
+   "0": 315,
+   "-1": 55,
+   "1": 48
+  },
+  "lite_classes": {
+   "0": 310,
+   "1": 107,
+   "-1": 1
+  }
+ }
+}

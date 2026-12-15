@@ -1,12 +1,12 @@
 {
  "be": {
-  "throughput": 10.264331361141851
+  "throughput": 10.141211407284807
  },
  "hp": {
-  "p50_latency": 4.565000534057617,
-  "p95_latency": 8.385467529296875,
-  "p99_latency": 11.635677814483646,
-  "throughput": 41.14040116231346
+  "p50_latency": 4.331469535827637,
+  "p95_latency": 7.269096374511717,
+  "p99_latency": 10.121824741363525,
+  "throughput": 41.147758974408724
  },
  "params": {
   "label": "orion_lite",
@@ -18,5 +18,5 @@
   "profile_set": "lite",
   "be_duration": 160000
  },
- "wall_s": 26.8
+ "wall_s": 26.7
 }

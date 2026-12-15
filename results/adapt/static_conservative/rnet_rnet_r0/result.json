@@ -1,12 +1,12 @@
 {
  "be": {
-  "throughput": 9.322143119460168
+  "throughput": 9.144091020218742
  },
  "hp": {
-  "p50_latency": 4.231691360473633,
-  "p95_latency": 7.683455944061279,
-  "p99_latency": 10.301671028137195,
-  "throughput": 46.722353407836316
+  "p50_latency": 4.265427589416504,
+  "p95_latency": 7.683348655700684,
+  "p99_latency": 10.386235713958722,
+  "throughput": 46.72209466501197
  },
  "params": {
   "label": "static_conservative",
@@ -18,5 +18,5 @@
   "profile_set": "lite",
   "be_duration": 25000
  },
- "wall_s": 47.7
+ "wall_s": 47.8
 }

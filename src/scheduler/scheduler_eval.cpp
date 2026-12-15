@@ -180,6 +180,9 @@ static int classify_op(int type, const string& name) {
 	}
 	string n = name;
 	for (auto& c : n) c = tolower(c);
+	// depthwise convolutions are memory-bound (validated against ncu, see docs/03 B.4)
+	if (name_has(n, {"depthwise"}))
+		return 0;
 	if (name_has(n, {"gemm", "conv", "xmma", "cutlass", "wgrad", "dgrad", "implicit", "winograd"}))
 		return 1;
 	if (name_has(n, {"elementwise", "vectorized", "reduce", "batch_norm", "batchnorm", "pool", "softmax",
@@ -199,7 +202,10 @@ static void gen_schedule(func_record* fr, cudaStream_t* stream, int c, cudaEvent
 	if (seen_[c] == before) return; // malloc / memcpy / memset are not "ops" in Orion's profile
 	float ms = 0; cudaEventElapsedTime(&ms, gen_ev0, gen_ev1);
 	GenOp op;
-	op.type = rec.type; op.grid = 0; op.block = 0; op.smem = 0; op.bpsm = 0; op.sm = max_sms;
+	// cuDNN / cuBLAS calls hide their launch configs. Mark them as needing MORE than the whole GPU, so the
+	// "size + sm_used <= sm_threshold" check keeps them away from an active HP request. (lite v2 used max_sms,
+	// which passes the check; ncu shows 87% of ResNet50-training library ops need > 46 SMs, see docs/03 B.4.)
+	op.type = rec.type; op.grid = 0; op.block = 0; op.smem = 0; op.bpsm = 0; op.sm = max_sms + 1;
 	op.dur = ms * 1e6f;
 	if (rec.type == KERNEL_RECORD) {
 		kernel_record k = rec.data.krecord;

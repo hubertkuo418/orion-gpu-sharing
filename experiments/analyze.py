@@ -76,26 +76,32 @@ def main_fig():
         be_tput=("be_tput", "mean"), be_norm=("be_norm", "mean"), reps=("rep", "count")).reset_index()
 
     systems = [s for s in SYS_ORDER if s in set(agg.system)]
-    for metric, ylabel, fname, log in [("hp_p99_norm", "HP p99 latency / ideal p99 (log)", "main_hp_p99.png", True),
+    for metric, xlabel, fname, log in [("hp_p99_norm", "HP p99 / ideal p99 (log)", "main_hp_p99.png", True),
                                        ("be_norm", "BE throughput / BE alone", "main_be_tput.png", False)]:
-        fig, axes = plt.subplots(1, 4, figsize=(13, 3.6), sharey=True)
+        # horizontal bars: system names read once on the shared y axis, no tick-label collisions
+        fig, axes = plt.subplots(1, 4, figsize=(13, 0.42 * len(systems) + 1.4), sharey=True)
+        y = np.arange(len(systems))
         for ax, combo in zip(axes, COMBOS):
             sub = agg[agg.combo == combo].set_index("system").reindex(systems)
-            x = np.arange(len(systems))
-            ax.bar(x, sub[metric], width=0.62, color=[SYS_COLOR.get(s, GRAY) for s in systems],
-                   edgecolor="white", linewidth=2)
-            for xi, v in zip(x, sub[metric]):
+            vals = sub[metric].values
+            ax.barh(y, vals, height=0.62, color=[SYS_COLOR.get(s, GRAY) for s in systems],
+                    edgecolor="white", linewidth=2)
+            for yi, v in zip(y, vals):
                 if np.isfinite(v):
-                    ax.text(xi, v * (1.08 if log else 1) + (0 if log else 0.015), f"{v:.2f}" if v < 100 else f"{v:.0f}",
-                            ha="center", va="bottom", fontsize=7.5, color=TEXT2)
-            ax.set_xticks(x, [SYS_LABEL[s].replace(" (", "\n(") for s in systems], rotation=0, fontsize=7.5)
-            ax.set_title(COMBO_LABEL[combo], fontsize=9)
+                    ax.text(v * (1.12 if log else 1) + (0 if log else 0.02), yi, f"{v:.2f}" if v < 100 else f"{v:.0f}",
+                            ha="left", va="center", fontsize=8, color=TEXT2)
+            ax.set_title(COMBO_LABEL[combo], fontsize=8.5)
+            ax.grid(axis="y", visible=False)
             if log:
-                ax.set_yscale("log")
-                ax.axhline(1, color=TEXT2, lw=1, ls="--")
+                ax.set_xscale("log")
+                ax.set_xlim(0.5, np.nanmax(agg[metric]) * 6)
+                ax.axvline(1, color=TEXT2, lw=1, ls="--")
             else:
-                ax.set_ylim(0, 1.15)
-        axes[0].set_ylabel(ylabel)
+                ax.set_xlim(0, 1.25)
+                ax.axvline(1, color=TEXT2, lw=1, ls="--")
+            ax.set_xlabel(xlabel, fontsize=8.5)
+        axes[0].set_yticks(y, [SYS_LABEL[s] for s in systems])
+        axes[0].invert_yaxis()
         fig.tight_layout()
         fig.savefig(f"{FIG}/{fname}", dpi=160)
         plt.close(fig)
@@ -179,8 +185,10 @@ def adapt_fig(tag="adapt"):
     LBL = {"static_default": "static default (budget 160/100 µs, SM 46)",
            "static_aggressive": "static aggressive (3 ms, SM 46)",
            "static_conservative": "static conservative (25 µs, SM 0)",
-           "orion_adapt": "adaptive (A)"}
-    COL = {"static_default": "#8a8a8a", "static_aggressive": ORANGE, "static_conservative": "#c8c8c8", "orion_adapt": BLUE}
+           "orion_adapt": "adaptive (A), start = default",
+           "adapt_from_aggressive": "adaptive (A), start = aggressive"}
+    COL = {"static_default": "#8a8a8a", "static_aggressive": ORANGE, "static_conservative": "#c8c8c8", "orion_adapt": BLUE,
+           "adapt_from_aggressive": AQUA}
     for combo in combos:
         keys = [f"{n}/{combo}_r0" for n in LBL if f"{n}/{combo}_r0" in runs]
         fig, (a1, a2, a3) = plt.subplots(3, 1, figsize=(10, 7), sharex=True, gridspec_kw={"height_ratios": [3, 1.6, 1.6]})
@@ -188,7 +196,7 @@ def adapt_fig(tag="adapt"):
             n = k.split("/")[0]
             d = runs[k]
             roll = d.service_ms.rolling(25, min_periods=5).quantile(0.95)
-            lw = 2.2 if n == "orion_adapt" else 1.4
+            lw = 2.2 if n in ("orion_adapt", "adapt_from_aggressive") else 1.4
             a1.plot(d.time_s, roll, color=COL[n], lw=lw, label=LBL[n])
             a2.plot(d.time_s, d.budget_ns / 1000, color=COL[n], lw=lw)
             if "sm_threshold" in d:
@@ -220,11 +228,20 @@ def adapt_fig(tag="adapt"):
         rows.append({"run": run, "system": system_dir, "svc_p95": d.service_ms.quantile(0.95),
                      "slo_viol_%": 100 * (d.service_ms > slo).mean(), "slo": slo,
                      "hp_p99_client": res["hp"]["p99_latency"], "be_tput": res["be"]["throughput"]})
-    t = pd.DataFrame(rows).sort_values(["run", "system"])
-    md = ["| Workload | System | SLO (ms) | service p95 (ms) | % requests over SLO | client p99 (ms) | BE it/s |",
-          "|---|---|---|---|---|---|---|"]
-    for _, r in t.iterrows():
-        md.append(f"| {r.run} | {r.system} | {r.slo:g} | {r.svc_p95:.2f} | {r['slo_viol_%']:.1f} | {r.hp_p99_client:.2f} | {r.be_tput:.2f} |")
+    t = pd.DataFrame(rows)
+    t["combo"] = t.run.str.rsplit("_r", n=1).str[0]
+    order = {n: i for i, n in enumerate(["static_default", "static_aggressive", "static_conservative", "orion_adapt", "adapt_from_aggressive"])}
+    g = t.groupby(["combo", "system"]).agg(
+        slo=("slo", "first"), svc_p95=("svc_p95", "mean"), viol=("slo_viol_%", "mean"), viol_sd=("slo_viol_%", "std"),
+        p99=("hp_p99_client", "mean"), be=("be_tput", "mean"), be_sd=("be_tput", "std"), n=("run", "count")).reset_index()
+    g["o"] = g.system.map(order).fillna(9)
+    g = g.sort_values(["combo", "o"])
+    sd = lambda v: "" if not np.isfinite(v) else f" ± {v:.1f}"
+    md = ["| Workload | System | SLO (ms) | service p95 (ms) | % requests over SLO | client p99 (ms) | BE it/s | runs |",
+          "|---|---|---|---|---|---|---|---|"]
+    for _, r in g.iterrows():
+        bsd = "" if not np.isfinite(r.be_sd) else f" ± {r.be_sd:.2f}"
+        md.append(f"| {r.combo} | {r.system} | {r.slo:g} | {r.svc_p95:.2f} | {r.viol:.1f}{sd(r.viol_sd)} | {r.p99:.2f} | {r.be:.2f}{bsd} | {r.n} |")
     open(f"{RES}/{tag}_table.md", "w").write("\n".join(md) + "\n")
     print("\n".join(md))
 

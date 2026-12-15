@@ -20,7 +20,9 @@ run() { # name model bs [--train]
   echo "=== $1"
   ncu --profile-from-start off --csv --page raw --print-units base --print-kernel-base mangled \
       --metrics $METRICS --log-file $OUT/$1.log \
-      env PYTHONNOUSERSITE=1 $PY $ORION_HOME/profiling/rtx4070/ncu_models.py --model $2 --batchsize $3 $4 > $OUT/$1.csv
+      env PYTHONNOUSERSITE=1 $PY $ORION_HOME/profiling/rtx4070/ncu_models.py --model $2 --batchsize $3 $4 > /dev/null
+  # --log-file receives the CSV report together with ==PROF== status lines
+  grep -v '^==' $OUT/$1.log > $OUT/$1.csv && rm $OUT/$1.log
 }
 run resnet50_4_fwd resnet50 4
 run mobilenet_v2_4_fwd mobilenet_v2 4

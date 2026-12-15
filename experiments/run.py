@@ -138,6 +138,7 @@ def main():
     ap.add_argument("--profile_set", default="lite", help="profiles for orion/reef: lite | ncu")
     ap.add_argument("--be_duration", type=int, default=None,
                     help="--orion_max_be_duration in ns (default: per-HP-model value, see DEFAULT_BUDGET)")
+    ap.add_argument("--force_profile_set", default="", help="override the profile set of every system (ablations)")
     ap.add_argument("--reef_depth", type=int, default=12)
     ap.add_argument("--slo_ms", type=float, default=None, help="SLO for orion_adapt (default: 1.2 x ideal p95)")
     ap.add_argument("--env", default="", help="extra KEY=VAL,KEY=VAL for orion runs")
@@ -165,6 +166,8 @@ def main():
                 budget = args.be_duration or DEFAULT_BUDGET[hp_key]
                 params = {"label": args.label or system, "system": system, "combo": combo, "rep": rep, "rps": args.rps, "hp_iters": args.hp_iters}
                 pset = "ncu" if system == "orion" else ("lite" if system in ("orion_lite", "orion_adapt") else args.profile_set)
+                if args.force_profile_set:
+                    pset = args.force_profile_set
                 hp = client_cfg(hp_key, pset, args.hp_iters, args.rps)
                 be = client_cfg(be_key, pset, 1_000_000, args.rps)
                 if system == "ideal":

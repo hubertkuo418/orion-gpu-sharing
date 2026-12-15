@@ -1,0 +1,34 @@
+[
+ {
+  "arch": "resnet50",
+  "kernel_file": "/home/hubert/orion/benchmarking/model_kernels/rtx4070_hyb_cls/resnet50_32_train_0",
+  "num_kernels": 465,
+  "num_iters": 1000000,
+  "args": {
+   "model_name": "resnet50",
+   "batchsize": 32,
+   "rps": 0,
+   "uniform": false,
+   "dummy_data": true,
+   "train": true
+  },
+  "additional_kernel_file": "/home/hubert/orion/benchmarking/model_kernels/rtx4070_hyb_cls/resnet50_32_train_1",
+  "additional_num_kernels": 465
+ },
+ {
+  "arch": "resnet50",
+  "kernel_file": "/home/hubert/orion/benchmarking/model_kernels/rtx4070_hyb_cls/resnet50_4_fwd_0",
+  "num_kernels": 174,
+  "num_iters": 1000,
+  "args": {
+   "model_name": "resnet50",
+   "batchsize": 4,
+   "rps": 40,
+   "uniform": false,
+   "dummy_data": true,
+   "train": false
+  },
+  "additional_kernel_file": "/home/hubert/orion/benchmarking/model_kernels/rtx4070_hyb_cls/resnet50_4_fwd_1",
+  "additional_num_kernels": 174
+ }
+]

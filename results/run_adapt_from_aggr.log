@@ -1,0 +1,62 @@
+skip /home/hubert/orion/results/adapt/static_default/rnet_rnet_r0
+skip /home/hubert/orion/results/adapt/static_default/rnet_mnet_r0
+skip /home/hubert/orion/results/adapt/static_default/mnet_rnet_r0
+skip /home/hubert/orion/results/adapt/static_default/mnet_mnet_r0
+skip /home/hubert/orion/results/adapt/static_default/rnet_rnet_r1
+skip /home/hubert/orion/results/adapt/static_default/rnet_mnet_r1
+skip /home/hubert/orion/results/adapt/static_default/mnet_rnet_r1
+skip /home/hubert/orion/results/adapt/static_default/mnet_mnet_r1
+skip /home/hubert/orion/results/adapt/static_default/rnet_rnet_r2
+skip /home/hubert/orion/results/adapt/static_default/rnet_mnet_r2
+skip /home/hubert/orion/results/adapt/static_default/mnet_rnet_r2
+skip /home/hubert/orion/results/adapt/static_default/mnet_mnet_r2
+skip /home/hubert/orion/results/adapt/static_aggressive/rnet_rnet_r0
+skip /home/hubert/orion/results/adapt/static_aggressive/rnet_mnet_r0
+skip /home/hubert/orion/results/adapt/static_aggressive/mnet_rnet_r0
+skip /home/hubert/orion/results/adapt/static_aggressive/mnet_mnet_r0
+skip /home/hubert/orion/results/adapt/static_aggressive/rnet_rnet_r1
+skip /home/hubert/orion/results/adapt/static_aggressive/rnet_mnet_r1
+skip /home/hubert/orion/results/adapt/static_aggressive/mnet_rnet_r1
+skip /home/hubert/orion/results/adapt/static_aggressive/mnet_mnet_r1
+skip /home/hubert/orion/results/adapt/static_aggressive/rnet_rnet_r2
+skip /home/hubert/orion/results/adapt/static_aggressive/rnet_mnet_r2
+skip /home/hubert/orion/results/adapt/static_aggressive/mnet_rnet_r2
+skip /home/hubert/orion/results/adapt/static_aggressive/mnet_mnet_r2
+skip /home/hubert/orion/results/adapt/static_conservative/rnet_rnet_r0
+skip /home/hubert/orion/results/adapt/static_conservative/rnet_mnet_r0
+skip /home/hubert/orion/results/adapt/static_conservative/mnet_rnet_r0
+skip /home/hubert/orion/results/adapt/static_conservative/mnet_mnet_r0
+skip /home/hubert/orion/results/adapt/static_conservative/rnet_rnet_r1
+skip /home/hubert/orion/results/adapt/static_conservative/rnet_mnet_r1
+skip /home/hubert/orion/results/adapt/static_conservative/mnet_rnet_r1
+skip /home/hubert/orion/results/adapt/static_conservative/mnet_mnet_r1
+skip /home/hubert/orion/results/adapt/static_conservative/rnet_rnet_r2
+skip /home/hubert/orion/results/adapt/static_conservative/rnet_mnet_r2
+skip /home/hubert/orion/results/adapt/static_conservative/mnet_rnet_r2
+skip /home/hubert/orion/results/adapt/static_conservative/mnet_mnet_r2
+skip /home/hubert/orion/results/adapt/orion_adapt/rnet_rnet_r0
+skip /home/hubert/orion/results/adapt/orion_adapt/rnet_mnet_r0
+skip /home/hubert/orion/results/adapt/orion_adapt/mnet_rnet_r0
+skip /home/hubert/orion/results/adapt/orion_adapt/mnet_mnet_r0
+skip /home/hubert/orion/results/adapt/orion_adapt/rnet_rnet_r1
+skip /home/hubert/orion/results/adapt/orion_adapt/rnet_mnet_r1
+skip /home/hubert/orion/results/adapt/orion_adapt/mnet_rnet_r1
+skip /home/hubert/orion/results/adapt/orion_adapt/mnet_mnet_r1
+skip /home/hubert/orion/results/adapt/orion_adapt/rnet_rnet_r2
+skip /home/hubert/orion/results/adapt/orion_adapt/rnet_mnet_r2
+skip /home/hubert/orion/results/adapt/orion_adapt/mnet_rnet_r2
+skip /home/hubert/orion/results/adapt/orion_adapt/mnet_mnet_r2
+REPS_DONE
+[orion_adapt ] rnet_rnet r0: HP p50=4.31 p95=7.98 p99=10.81 ms | BE 9.21 it/s | 47.9s
+[orion_adapt ] rnet_mnet r0: HP p50=2.39 p95=4.12 p99=5.73 ms | BE 10.43 it/s | 47.6s
+[orion_adapt ] mnet_rnet r0: HP p50=4.40 p95=8.74 p99=11.59 ms | BE 9.83 it/s | 47.6s
+[orion_adapt ] mnet_mnet r0: HP p50=2.14 p95=3.97 p99=5.50 ms | BE 11.04 it/s | 47.5s
+[orion_adapt ] rnet_rnet r1: HP p50=4.34 p95=8.05 p99=10.77 ms | BE 9.23 it/s | 47.8s
+[orion_adapt ] rnet_mnet r1: HP p50=2.40 p95=4.13 p99=5.38 ms | BE 10.41 it/s | 47.7s
+[orion_adapt ] mnet_rnet r1: HP p50=4.42 p95=8.61 p99=12.64 ms | BE 9.83 it/s | 47.6s
+[orion_adapt ] mnet_mnet r1: HP p50=2.15 p95=4.20 p99=5.99 ms | BE 10.99 it/s | 47.5s
+[orion_adapt ] rnet_rnet r2: HP p50=4.33 p95=8.05 p99=10.82 ms | BE 9.26 it/s | 47.9s
+[orion_adapt ] rnet_mnet r2: HP p50=2.43 p95=4.08 p99=5.55 ms | BE 10.43 it/s | 47.6s
+[orion_adapt ] mnet_rnet r2: HP p50=4.44 p95=8.77 p99=12.48 ms | BE 9.83 it/s | 47.6s
+[orion_adapt ] mnet_mnet r2: HP p50=2.16 p95=3.88 p99=5.27 ms | BE 11.06 it/s | 47.5s
+FROM_AGGR_DONE
