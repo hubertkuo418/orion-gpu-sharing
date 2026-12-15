@@ -23,7 +23,10 @@ import json
 import os
 import shutil
 import subprocess
+import tempfile
 import time
+
+from paths import results_dir
 
 ORION = os.path.expanduser("~/orion")
 PY = f"{ORION}/venv/bin/python"
@@ -102,8 +105,9 @@ def run_processes(rundir, be_key, hp_key, num_iters, rps, mps):
             os.remove(f)
     env = dict(os.environ)
     if mps:
-        pipe = f"{rundir}/mps_pipe"
-        os.makedirs(pipe, exist_ok=True)
+        # MPS needs Unix sockets: keep its pipe dir on a local filesystem, not next to the results
+        # (which may live on an NTFS / network disk)
+        pipe = tempfile.mkdtemp(prefix="orion_mps_")
         env.update(CUDA_MPS_PIPE_DIRECTORY=pipe, CUDA_MPS_LOG_DIRECTORY=pipe)
         subprocess.run(["nvidia-cuda-mps-control", "-d"], env=env, check=True)
         time.sleep(1)
@@ -124,6 +128,7 @@ def run_processes(rundir, be_key, hp_key, num_iters, rps, mps):
         if mps:
             subprocess.run(["nvidia-cuda-mps-control"], input=b"quit\n", env=env)
             time.sleep(2)
+            shutil.rmtree(pipe, ignore_errors=True)
     return {k: json.load(open(f"{rundir}/{k}.json")) for k in ("be", "hp") if os.path.exists(f"{rundir}/{k}.json")}
 
 
@@ -149,7 +154,8 @@ def main():
     ARRIVAL_FILE = os.path.abspath(args.arrival_file) if args.arrival_file else ""
 
     combos = list(COMBOS) if args.combos == "all" else args.combos.split(",")
-    base = f"{ORION}/results/{args.tag}"
+    base = f"{results_dir()}/{args.tag}"
+    print(f"[orion] writing results to {base}", flush=True)
     extra_env = dict(kv.split("=", 1) for kv in args.env.split(",") if kv)
 
     for rep in range(args.reps):

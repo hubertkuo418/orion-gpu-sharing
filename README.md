@@ -54,6 +54,9 @@ venv/bin/python experiments/analyze.py adapt
 
 ## 結果目錄
 
+`experiments/run.py` 與 `analyze.py` 的輸出位置由 `experiments/paths.py` 決定：預設是 repo 內的 `results/`；設定環境變數 `ORION_RESULTS=/path`，或在 `experiments/results_dir`（本機設定，不進 git）寫一行路徑，就會改寫到別的磁碟。指定的磁碟沒掛載時會直接報錯，不會寫到別處。repo 內的 `results/` 是報告用的結果快照。
+
+
 | 路徑 | 內容 |
 |---|---|
 | `results/main/` | baseline 比較（40 rps，每組 3 次）→ `results/main_table.md` |

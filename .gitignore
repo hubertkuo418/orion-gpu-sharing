@@ -43,3 +43,4 @@ __pycache__/
 !benchmarking/model_kernels/rtx4070_*/*.csv
 results/**/client_*.json
 results/lite_gen/
+experiments/results_dir

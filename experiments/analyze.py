@@ -17,7 +17,9 @@ import numpy as np
 import pandas as pd
 
 ORION = os.path.expanduser("~/orion")
-RES = f"{ORION}/results"
+from paths import results_dir
+
+RES = results_dir()
 FIG = f"{RES}/figures"
 os.makedirs(FIG, exist_ok=True)
 
