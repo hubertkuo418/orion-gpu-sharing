@@ -19,7 +19,7 @@
 | `max_sms` 寫死 80（V100） | 改成執行時用 `cudaDevAttrMultiProcessorCount` 自動偵測（4070 為 46），影響 SM 准入與 REEF |
 | 寫死 `~/orion`，且 `LD_PRELOAD` 不能有空白路徑 | 用 symlink `~/orion` → 專案目錄；`run_env.sh` 組出正確的 `LD_PRELOAD`（攔截層 + wheel 裡的 cuDNN 9 / cuBLAS 12） |
 | `launch_jobs.py` 一定要 import transformer / BERT（需要額外套件） | 改成 try/except，可選 |
-| 原版 profile 只有 V100 / H100 版本，且 kernel 名稱規則不認得 Ada / cuDNN 9 | 兩條路：改進 B 的 orion-lite，以及 ncu + 新的對齊腳本（`profiling/rtx4070/`），詳見 [03](03_improvement_results.md) B.4 |
+| 原版 profile 只有 V100 / H100 版本，且 kernel 名稱規則不認得 Ada / cuDNN 9 | (1) ncu + 新的對齊腳本（`profiling/rtx4070/`），並修正 roofline 對 TF32 tensor core 的誤判（見第 7 節）；(2) 讓 Orion scheduler 在單一 client 獨跑時，直接以攔截層看到的 op 順序產生 profile（`ORION_GEN_PROFILE`，occupancy API 算 SM 需求、cudaEvent 計時、kernel 名稱規則分類，cuDNN / cuBLAS op 標成 `max_sms + 1`），op 順序天然與攔截對齊。改進 A 的實驗使用 (2) 的最終版（v3），見 [03](03_improvement_results.md) |
 | 沒有 MPS / time-slicing 的獨立 client | `experiments/standalone_client.py`：HP / BE 各自一個 process，用 Poisson 到達（相同 seed）。MPS daemon 不需要 root，用 `CUDA_MPS_PIPE_DIRECTORY` 啟動 |
 
 ## 3. 實驗設定
@@ -41,7 +41,6 @@
 | MPS | 兩個獨立 process，經 MPS server 共享 SM，無優先權 |
 | REEF | Orion repo 內的 REEF 重新實作（`--reef_depth 12`）：HP 優先，BE 用固定深度的佇列 |
 | Orion (ncu) | 原版 Orion，profile 由 Nsight Compute 產生（我們修正 TF32 後的 roofline） |
-| Orion-lite (B) | 同一個 Orion scheduler，profile 換成改進 B 的 orion-lite（v3） |
 
 - Orion 的 `DUR_THRESHOLD`（BE 在途時間上限）用論文 artifact 的預設：HP 為 ResNet50 時 160 µs、MobileNetV2 時 100 µs。
 - 每個設定跑 **3 次**取平均，`experiments/run.py --tag main --reps 3`，表格由 `experiments/analyze.py main` 產生。
@@ -62,7 +61,6 @@
 | MPS | 32.18 (0.90) | 14.01 (0.97) | 29.59 (0.90) | 12.14 (0.98) |
 | REEF | 32.92 (0.88) | 14.14 (0.95) | 31.70 (0.87) | 11.40 (0.95) |
 | **Orion (ncu)** | **1.03** (0.84) | **1.24** (0.92) | **1.15** (0.85) | **1.86** (0.93) |
-| Orion-lite (B) | **1.03** (0.84) | **1.14** (0.92) | **1.14** (0.85) | **1.63** (0.93) |
 
 
 完整表格（含 p50 / p95 / 實際數值）：[`results/main_table.md`](../results/main_table.md)。
@@ -81,25 +79,23 @@
 
 **6. MobileNetV2 推論當 HP 時比較難保護（1.24–1.86×）。**MobileNetV2 推論只有 2–3 ms，由大量很短的 kernel 組成，它的 op 中位數只有約 8 µs；BE 訓練的 op 中位數約 100 µs、最長 1.4–3.6 ms（ncu 量測）。只要 HP 抵達時有一個這樣的 BE op 正在執行、無法搶占，相對延遲就會明顯上升。
 
-**7. Orion-lite（改進 B）和原版一樣好，甚至略好：**HP p99 / ideal 為 1.03–1.63，原版 ncu 為 1.03–1.86，BE 吞吐完全相同。這是修正後的 lite v3；修正前的 lite v2 反而差 6–21%。我們用 ablation 找到原因（cuDNN / cuBLAS op 的 SM 欄位），詳見 [03](03_improvement_results.md) B.4。
-
 
 ## 6. DUR_THRESHOLD 掃描
 
-在 40 rps、Orion-lite 下把 budget 從 10 µs 掃到 3 ms（`results/sweep/`，每點 600 個請求）：
+在 40 rps 下把 budget 從 10 µs 掃到 3 ms（`results/sweep/`，每點 600 個請求）：
 
 ![sweep](../results/figures/sweep_latency.png)
 
 - 10–400 µs 之間 HP p95 / p99 幾乎持平，差異在雜訊範圍內。
 - 1 ms 以上才明顯變差：`rnet_rnet` p99 從 10.6 ms 升到 17.3 ms（3 ms），BE 吞吐只多約 5–7%。
 - 也就是說在 4070 上，**單獨調 `DUR_THRESHOLD` 能換到的東西很少**；這是改進 A 改成同時控制 SM 上限的原因（見 [03](03_improvement_results.md)）。
-- 註：這組掃描用的是 lite v1 profile（修正前），只用來看趨勢。
+- 註：這組掃描用的是早期版本的 profile，只用來看趨勢。
 
 ## 7. 和論文的差異
 
 - **趨勢一致**：Orion 最接近 ideal，Streams / Time-slicing 次之，MPS 與 REEF-N 對 HP 最不友善。這和論文在 V100 上的排序相同。
 - **4070 上 BE 吞吐的空間比較小**：4070 只有 46 SM，BE 訓練本身就能吃滿大部分 GPU，所以所有系統的 BE 吞吐都落在 84–98%。論文強調的「BE 吞吐大幅提升」在這裡主要表現為「HP 延遲大幅下降」。
 - **`DUR_THRESHOLD` 的敏感度低**（第 6 節）：論文把它當主要調整參數，在 4070 上 10–400 µs 幾乎沒差。
-- **profile 要重新做**：原版 V100 profile 不能用；而且原版 roofline 在 Ada + TF32 上會誤判（見 03 B.4）。
+- **profile 要重新做**：原版 V100 profile 不能用；而且原版 roofline 在 Ada + TF32 上會誤判：PyTorch 預設讓 FP32 conv/GEMM 走 TF32 tensor core，這類 kernel 幾乎不執行 FP32 SASS 指令，只算 FP32 FLOPs 的 arithmetic intensity 接近 0，會被判成 memory-bound（ResNet50 推論 174 個 op 只有 11 個被判成 compute）。我們把 tensor pipe 指令換算成 FLOPs（每個 HMMA.1688.F32.TF32 warp 指令 = 2048 FLOP），roofline knee 用 RTX 4070 的 29.1 TFLOP/s ÷ 504 GB/s ≈ 57.8 FLOP/B。
 - **規模**：每組 3 次 × 1000 個請求；Temporal 因為佇列無限增長，數值只代表「不穩定」。
 

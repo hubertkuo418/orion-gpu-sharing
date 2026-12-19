@@ -87,6 +87,6 @@ Orion 觀察到：
 | 限制 | 說明 | 我們的改進 |
 |---|---|---|
 | **DUR_THRESHOLD 是靜態的** | 需針對每組 workload 離線手動調參；負載（RPS）變動時不是太保守（BE throughput 低），就是太激進（HP p99 超標） | **改進 A**：以 HP latency SLO 做回饋控制，執行期自動調整 |
-| **離線 profiling 成本高、綁硬體** | 需要 Nsight Compute（要 root 權限讀 performance counter）、每個模型 / batch size / GPU 都要重跑；op 合併靠 kernel 名稱字串比對，換 PyTorch / cuDNN 版本就可能失效 | **改進 B**：不需要 ncu 的線上 profiling（CUDA occupancy API + event timing + 規則分類） |
+| 離線 profiling 成本高、綁硬體 | 需要 Nsight Compute（要 root 權限讀 performance counter）、每個模型 / batch size / GPU 都要重跑；op 合併靠 kernel 名稱字串比對，換 PyTorch / cuDNN 版本就可能失效 | （未列為改進；移植到 RTX 4070 時的處理方式見 [02](02_baseline_results.md) §2） |
 | 只有 1 個 HP client | 多個 HP 服務無法區分優先權 | （未做，列為 future work） |
 | 不支援 CUDA Graphs | Graph 內的 kernel 不經過 `cudaLaunchKernel`，攔截不到 | （討論） |
