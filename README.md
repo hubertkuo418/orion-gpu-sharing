@@ -12,8 +12,7 @@ GPU 虛擬化期末專題：重現 EuroSys'24 論文 **Orion: Interference-aware
 |---|---|---|
 | 1 | [docs/01_orion_core_concepts.md](docs/01_orion_core_concepts.md) | Orion 的核心概念、架構與排程演算法 |
 | 2 | [docs/02_baseline_results.md](docs/02_baseline_results.md) | 在 RTX 4070 上的重現與 baseline 比較 |
-| 3 | [docs/03_improvement_results.md](docs/03_improvement_results.md) | 改進 A（SLO 自適應 BE budget）與改進 B（免 root 的輕量 profiling）|
-| 4 | [docs/04_presentation.md](docs/04_presentation.md) | 10 分鐘報告的投影片內容與講稿 |
+| 3 | [docs/03_improvement_results.md](docs/03_improvement_results.md) | 改進 A（SLO 自適應 BE budget）|
 
 ## 我們改了什麼
 
