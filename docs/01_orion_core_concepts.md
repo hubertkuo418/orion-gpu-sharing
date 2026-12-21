@@ -67,12 +67,12 @@ Orion 觀察到：
 
 對 HP client：**有 op 就立刻送出**（高優先權 stream）。
 
-對每個 BE op，只有在下列條件都成立時才送出：
+對每個 BE op，要先通過**准入條件**（1，或 2 且 3），再通過**時間上限**（4），才會送出：
 
 1. **HP 目前沒有工作**（`seen[hp]==0`），或者
 2. **資源互補**：BE op 的 profile ≠ 目前 HP op 的 profile（或任一方為 -1）；**且**
-3. **SM 足夠**：目前在途 BE op 的 SM 總和 + 這個 op 的 SM ≤ `sm_threshold`；**且**
-4. **時間上限 (DUR_THRESHOLD)**：在途 BE kernel 的累計執行時間 `sum` 不能超過 `max_be_duration`（CLI（Command-Line Interface）參數 `--orion_max_be_duration`）。超過時要等所有 BE kernel 跑完才能再送，避免一個很長的 BE kernel 擋住之後抵達的 HP 請求。
+3. **SM 足夠**：目前在途 BE op 的 SM 總和 + 這個 op 的 SM ≤ `sm_threshold`。
+4. **時間上限 (DUR_THRESHOLD)**：不論 HP 有沒有工作都要檢查。已送出 BE kernel 的 profile 時間總和 `sum` 超過 CLI（Command-Line Interface）參數 `--orion_max_be_duration`（ns）後，要等所有 BE kernel 跑完、`sum` 歸零才能再送。`sum` 只在排空時歸零，不是即時的在途時間；讓它超標的那個 kernel 仍會送出，所以擋不住單一個很長的 BE kernel。
 
 當 HP 是**訓練**工作時，`sm_threshold` 會依「HP iteration 時間 vs. `hp_limit`」做二分搜尋調整。
 

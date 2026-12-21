@@ -1,6 +1,6 @@
-# Orion on an RTX 4070 — reproduction + two extensions
+# Orion on an RTX 4070 — reproduction + an adaptive extension
 
-GPU 虛擬化期末專題：重現 EuroSys'24 論文 **Orion: Interference-aware, Fine-grained GPU Sharing for ML Applications**，並提出兩個改進。
+GPU 虛擬化期末專題：重現 EuroSys'24 論文 **Orion: Interference-aware, Fine-grained GPU Sharing for ML Applications**，並提出一個改進（改進 A）。
 
 - 原始論文 / 程式：<https://github.com/eth-easl/orion>（MIT License，本 repo 保留其完整 git 歷史，原 README 在 [README_orion_upstream.md](README_orion_upstream.md)）
 - 硬體：NVIDIA GeForce RTX 4070（Ada, 46 SM, 12 GB）、AMD Ryzen 7 9700X、Ubuntu 26.04
@@ -20,7 +20,7 @@ GPU 虛擬化期末專題：重現 EuroSys'24 論文 **Orion: Interference-aware
 |---|---|
 | 移植到 RTX 4070 / PyTorch 2.11：SM 數執行期偵測、免系統 CUDA toolkit 的 build | `src/scheduler/scheduler_eval.cpp`, `build_4070.sh`, `run_env.sh` |
 | **改進 A**：以 HP latency SLO 驅動的 AIMD 控制器，執行期同時調整 BE 在途時間上限（`DUR_THRESHOLD`）與 HP 執行時的 BE SM 上限 | `src/scheduler/scheduler_eval.cpp`（`AdaptiveBudget`）|
-| **改進 B**：`ORION_GEN_PROFILE` 輕量 profiling（occupancy API + event timing + 規則分類，免 Nsight Compute、免 root、與攔截順序天然對齊）| `src/scheduler/scheduler_eval.cpp`（`gen_*`）, `src/cuda_capture/intercept_temp.cpp` |
+| 移植工具：`ORION_GEN_PROFILE` 以攔截層 trace 產生 profile（改進 A 的實驗使用，見 docs/02 §2）| `src/scheduler/scheduler_eval.cpp`（`gen_*`）, `src/cuda_capture/intercept_temp.cpp` |
 | 原版 ncu profiling 在 Ada 上的對齊與後處理（含 TF32 tensor core 的 roofline 修正）| `profiling/rtx4070/` |
 | Baselines：Streams、Time-slicing、MPS（獨立 process）| `experiments/standalone_client.py`, `experiments/run.py` |
 | 實驗與作圖 | `experiments/run.py`, `experiments/analyze.py` |
@@ -36,7 +36,7 @@ ln -s "$(pwd)" ~/orion && ln -s "$(realpath ../.venv)" ~/orion/venv   # Orion �
 # 2. 編譯
 ./build_4070.sh
 
-# 3. 產生輕量 profile（改進 B，幾秒）
+# 3. 以攔截層 trace 產生 profile（改進 A 的實驗使用，幾秒）
 experiments/gen_lite_profiles.sh
 
 # 4. 原版 profile（需要 GPU performance counter 權限）
@@ -44,9 +44,8 @@ sudo profiling/rtx4070/run_ncu.sh && venv/bin/python profiling/rtx4070/build_ncu
 
 # 5. 實驗
 venv/bin/python experiments/run.py --systems ideal,be_alone,temporal,timeslice,streams,mps --tag main --reps 3
-experiments/run_remaining.sh          # Orion (ncu)、Orion-lite、REEF，以及改進 A 的三段負載實驗（r0）
+experiments/run_remaining.sh          # Orion (ncu)、REEF，以及改進 A 的三段負載實驗（r0）
 experiments/run_adapt_reps.sh         # 改進 A 補到 3 次
-experiments/run_ablation.sh           # lite vs. ncu 的 ablation
 venv/bin/python experiments/analyze.py main
 venv/bin/python experiments/analyze.py adapt
 ```
@@ -62,7 +61,5 @@ venv/bin/python experiments/analyze.py adapt
 | `results/sweep/` | `DUR_THRESHOLD` 掃描 → `results/sweep_table.md` |
 | `results/probe100/` | 100 rps 下 SM 上限的探測 |
 | `results/adapt/` | 改進 A：20 → 100 → 20 rps 三段負載 → `results/adapt_table.md` |
-| `results/profiles/` | orion-lite 與 ncu profile 的一致性（`lite_vs_ncu.json`，`_naive` = 未修正 TF32 的 roofline）|
-| `results/ablation/` | lite vs. ncu 的混合 profile ablation（`experiments/run_ablation.sh`）|
-| `results/archive_lite_v1/`, `archive_lite_v2/` | orion-lite 修正前（v1：depthwise 規則；v2：library op 的 SM 欄位）的結果，保留對照 |
+| `results/archive_lite_v1/`, `archive_lite_v2/` | trace profile 修正前（v1：depthwise 規則；v2：library op 的 SM 欄位）的結果，保留對照（docs/03 引用）|
 | `results/figures/` | 所有圖 |
